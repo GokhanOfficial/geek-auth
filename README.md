@@ -114,3 +114,7 @@ cd web && npm run lint && npm run typecheck && npm test
 ```
 
 [`docs/api.md`](docs/api.md) is the contract between backend and frontend. [`AGENTS.md`](AGENTS.md) describes the layout and the rules for contributors and coding agents.
+
+## License
+
+[Apache-2.0](LICENSE)
