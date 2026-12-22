@@ -1,0 +1,464 @@
+{
+ "id": "508842b6-d93e-4800-a627-d37c45dbcfd8",
+ "type": "browser",
+ "expires_at": "2026-12-22T19:45:16.51766519Z",
+ "issued_at": "2026-12-22T18:45:16.51766519Z",
+ "request_url": "http://localhost:4433/self-service/settings/browser",
+ "ui": {
+  "action": "http://localhost:4433/self-service/settings?flow=508842b6-d93e-4800-a627-d37c45dbcfd8",
+  "method": "POST",
+  "nodes": [
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_register_trigger",
+     "type": "button",
+     "value": "",
+     "disabled": false,
+     "onclick": "window.oryPasskeySettingsRegistration()",
+     "onclickTrigger": "oryPasskeySettingsRegistration",
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1050019,
+      "text": "Add passkey",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_settings_register",
+     "type": "hidden",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_create_data",
+     "type": "hidden",
+     "value": "{\"publicKey\":{\"rp\":{\"name\":\"Identity Portal\",\"id\":\"localhost\"},\"user\":{\"name\":\"ada@example.com\",\"displayName\":\"ada@example.com\",\"id\":\"TTMxeXR2WjBjT0lHdVpTNTNlVVg3SnNudlpHb3U3TjJldkd6M2tDYUtMb1ZWY3MxaGFKQ1I2TVU1YzJJV3FsUw\"},\"challenge\":\"D_KOOtyqgQp-FDkpFOkLr97Jymzjpt-OZo9mjy86tyU\",\"pubKeyCredParams\":[{\"type\":\"public-key\",\"alg\":-7},{\"type\":\"public-key\",\"alg\":-35},{\"type\":\"public-key\",\"alg\":-36},{\"type\":\"public-key\",\"alg\":-257},{\"type\":\"public-key\",\"alg\":-258},{\"type\":\"public-key\",\"alg\":-259},{\"type\":\"public-key\",\"alg\":-37},{\"type\":\"public-key\",\"alg\":-38},{\"type\":\"public-key\",\"alg\":-39},{\"type\":\"public-key\",\"alg\":-8}],\"timeout\":300000,\"authenticatorSelection\":{\"authenticatorAttachment\":\"platform\",\"requireResidentKey\":true,\"residentKey\":\"required\",\"userVerification\":\"preferred\"}}}",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "default",
+    "attributes": {
+     "name": "csrf_token",
+     "type": "hidden",
+     "value": "50g4bNpV4SpWuVBISiK6sK7SctZ4b6eX3UeWtBAwl83hfU035S6BwS9df8Rn/7UPUDISRcF6rw4UT81TiQAVQQ==",
+     "required": true,
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "profile",
+    "attributes": {
+     "name": "traits.email",
+     "type": "email",
+     "value": "ada@example.com",
+     "required": true,
+     "autocomplete": "email",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070002,
+      "text": "E-mail",
+      "type": "info",
+      "context": {
+       "title": "E-mail"
+      }
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "profile",
+    "attributes": {
+     "name": "traits.username",
+     "type": "text",
+     "value": "ada",
+     "pattern": "^[a-z0-9][a-z0-9._-]{1,31}$",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070002,
+      "text": "Username",
+      "type": "info",
+      "context": {
+       "title": "Username"
+      }
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "profile",
+    "attributes": {
+     "name": "traits.name",
+     "type": "text",
+     "value": "Ada Example",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070002,
+      "text": "Full name",
+      "type": "info",
+      "context": {
+       "title": "Full name"
+      }
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "profile",
+    "attributes": {
+     "name": "method",
+     "type": "submit",
+     "value": "profile",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070003,
+      "text": "Save",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "password",
+     "type": "password",
+     "required": true,
+     "autocomplete": "new-password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070001,
+      "text": "Password",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "method",
+     "type": "submit",
+     "value": "password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070003,
+      "text": "Save",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "img",
+    "group": "totp",
+    "attributes": {
+     "src": "data:image/png;base64,iVBORw0KGgo=",
+     "id": "totp_qr",
+     "width": 256,
+     "height": 256,
+     "node_type": "img"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1050005,
+      "text": "Authenticator app QR code",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "text",
+    "group": "totp",
+    "attributes": {
+     "text": {
+      "id": 1050006,
+      "text": "LZ7LZJ3BGTGAPSORV2FRRBCH6SQOB66S",
+      "type": "info",
+      "context": {
+       "secret": "LZ7LZJ3BGTGAPSORV2FRRBCH6SQOB66S"
+      }
+     },
+     "id": "totp_secret_key",
+     "node_type": "text"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1050017,
+      "text": "This is your authenticator app secret. Use it if you can not scan the QR code.",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "totp",
+    "attributes": {
+     "name": "totp_code",
+     "type": "text",
+     "required": true,
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070006,
+      "text": "Verify code",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "totp",
+    "attributes": {
+     "name": "method",
+     "type": "submit",
+     "value": "totp",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070003,
+      "text": "Save",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "text",
+    "group": "lookup_secret",
+    "attributes": {
+     "text": {
+      "id": 1050015,
+      "text": "81uw7ewk, kahbxdfd, o4kmpet1, 4qietktx, skrf0vm1, r9qz4azt, d3w9x2cu, qdf9y9s6, pfpm759p, rgiifjm0, hartfe84, i4scm793",
+      "type": "info",
+      "context": {
+       "secrets": [
+        {
+         "id": 1050009,
+         "text": "81uw7ewk",
+         "type": "info",
+         "context": {
+          "secret": "81uw7ewk"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "kahbxdfd",
+         "type": "info",
+         "context": {
+          "secret": "kahbxdfd"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "o4kmpet1",
+         "type": "info",
+         "context": {
+          "secret": "o4kmpet1"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "4qietktx",
+         "type": "info",
+         "context": {
+          "secret": "4qietktx"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "skrf0vm1",
+         "type": "info",
+         "context": {
+          "secret": "skrf0vm1"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "r9qz4azt",
+         "type": "info",
+         "context": {
+          "secret": "r9qz4azt"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "d3w9x2cu",
+         "type": "info",
+         "context": {
+          "secret": "d3w9x2cu"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "qdf9y9s6",
+         "type": "info",
+         "context": {
+          "secret": "qdf9y9s6"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "pfpm759p",
+         "type": "info",
+         "context": {
+          "secret": "pfpm759p"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "rgiifjm0",
+         "type": "info",
+         "context": {
+          "secret": "rgiifjm0"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "hartfe84",
+         "type": "info",
+         "context": {
+          "secret": "hartfe84"
+         }
+        },
+        {
+         "id": 1050009,
+         "text": "i4scm793",
+         "type": "info",
+         "context": {
+          "secret": "i4scm793"
+         }
+        }
+       ]
+      }
+     },
+     "id": "lookup_secret_codes",
+     "node_type": "text"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1050010,
+      "text": "These are your back up recovery codes. Please keep them in a safe place!",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "lookup_secret",
+    "attributes": {
+     "name": "lookup_secret_confirm",
+     "type": "submit",
+     "value": "true",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1050011,
+      "text": "Confirm backup recovery codes",
+      "type": "info"
+     }
+    }
+   }
+  ]
+ },
+ "identity": {
+  "id": "efeb6d2d-80ed-482f-8411-53ef0daa67fd",
+  "schema_id": "default",
+  "schema_url": "http://localhost:4433/schemas/ZGVmYXVsdA",
+  "state": "active",
+  "state_changed_at": "2026-12-22T18:45:15.633957154Z",
+  "traits": {
+   "email": "ada@example.com",
+   "username": "ada",
+   "name": "Ada Example"
+  },
+  "verifiable_addresses": [
+   {
+    "id": "5b6164c5-c170-4042-a128-46b2e082979f",
+    "value": "ada@example.com",
+    "verified": false,
+    "via": "email",
+    "status": "pending",
+    "created_at": "2026-12-22T18:45:15.638962Z",
+    "updated_at": "2026-12-22T18:45:15.638962Z"
+   }
+  ],
+  "recovery_addresses": [
+   {
+    "id": "195a86a5-135e-4447-9446-824fd3f1ce7d",
+    "value": "ada@example.com",
+    "via": "email",
+    "created_at": "2026-12-22T18:45:15.645808Z",
+    "updated_at": "2026-12-22T18:45:15.645808Z"
+   }
+  ],
+  "metadata_public": {
+   "role": "admin",
+   "apps": [
+    "vault"
+   ]
+  },
+  "created_at": "2026-12-22T18:45:15.635322Z",
+  "updated_at": "2026-12-22T18:45:15.635322Z",
+  "organization_id": null
+ },
+ "state": "show_form",
+ "transient_payload": {}
+}

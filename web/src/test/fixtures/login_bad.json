@@ -1,0 +1,150 @@
+{
+ "id": "bb4f9124-52b0-4c1c-ad1b-5585599fe43c",
+ "organization_id": null,
+ "type": "browser",
+ "expires_at": "2026-12-22T18:55:15.672567985Z",
+ "issued_at": "2026-12-22T18:45:15.672567985Z",
+ "request_url": "http://localhost:4433/self-service/login/browser",
+ "ui": {
+  "action": "http://localhost:4433/self-service/login?flow=bb4f9124-52b0-4c1c-ad1b-5585599fe43c",
+  "method": "POST",
+  "nodes": [
+   {
+    "type": "input",
+    "group": "default",
+    "attributes": {
+     "name": "csrf_token",
+     "type": "hidden",
+     "value": "F9uHgHkSVoFmWWl7RbNMTlyT0EocWBX5f6nLYwcB+5eHzTOWQa96zVecN70MNHnYHRbZto6ClFCPwfFBevMgtQ==",
+     "required": true,
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "default",
+    "attributes": {
+     "name": "identifier",
+     "type": "text",
+     "value": "ada",
+     "required": true,
+     "autocomplete": "username webauthn",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070004,
+      "text": "ID",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_login_trigger",
+     "type": "button",
+     "value": "",
+     "disabled": false,
+     "onclick": "window.oryPasskeyLogin()",
+     "onclickTrigger": "oryPasskeyLogin",
+     "onload": "window.oryPasskeyLoginAutocompleteInit()",
+     "onloadTrigger": "oryPasskeyLoginAutocompleteInit",
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1010021,
+      "text": "Sign in with passkey",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_login",
+     "type": "hidden",
+     "disabled": false,
+     "onload": "window.oryPasskeyLoginAutocompleteInit()",
+     "onloadTrigger": "oryPasskeyLoginAutocompleteInit",
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "passkey",
+    "attributes": {
+     "name": "passkey_challenge",
+     "type": "hidden",
+     "value": "{\"publicKey\":{\"challenge\":\"rvurQ76QgrmsK_-_V5Akax4dssIiTCKckMMOe2LF3-U\",\"timeout\":300000,\"rpId\":\"localhost\",\"userVerification\":\"preferred\"}}",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "password",
+     "type": "password",
+     "required": true,
+     "autocomplete": "current-password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070001,
+      "text": "Password",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "method",
+     "type": "submit",
+     "value": "password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1010022,
+      "text": "Sign in with password",
+      "type": "info"
+     }
+    }
+   }
+  ],
+  "messages": [
+   {
+    "id": 4000006,
+    "text": "The provided credentials are invalid, check for spelling mistakes in your password or username, email address, or phone number.",
+    "type": "error"
+   }
+  ]
+ },
+ "created_at": "2026-12-22T18:45:15.680034Z",
+ "updated_at": "2026-12-22T18:45:15.680034Z",
+ "refresh": false,
+ "requested_aal": "aal1",
+ "state": "choose_method"
+}

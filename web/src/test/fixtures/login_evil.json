@@ -1,0 +1,9 @@
+{
+ "error": {
+  "id": "self_service_flow_return_to_forbidden",
+  "code": 400,
+  "status": "Bad Request",
+  "reason": "Requested return_to URL \"https://evil.example.com\" is not allowed.",
+  "message": "The request was malformed or contained invalid parameters"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "session": {
+  "id": "4c779d2d-6f58-4c27-b6b2-effd6a3af8b6",
+  "active": true,
+  "expires_at": "2027-01-21T18:45:16.40644933Z",
+  "authenticated_at": "2026-12-22T18:45:16.40644933Z",
+  "authenticator_assurance_level": "aal1",
+  "authentication_methods": [
+   {
+    "method": "password",
+    "aal": "aal1",
+    "completed_at": "2026-12-22T18:45:16.40644165Z"
+   }
+  ],
+  "issued_at": "2026-12-22T18:45:16.40644933Z",
+  "identity": {
+   "id": "efeb6d2d-80ed-482f-8411-53ef0daa67fd",
+   "schema_id": "default",
+   "schema_url": "http://localhost:4433/schemas/ZGVmYXVsdA",
+   "state": "active",
+   "state_changed_at": "2026-12-22T18:45:15.633957154Z",
+   "traits": {
+    "email": "ada@example.com",
+    "username": "ada",
+    "name": "Ada Example"
+   },
+   "verifiable_addresses": [
+    {
+     "id": "5b6164c5-c170-4042-a128-46b2e082979f",
+     "value": "ada@example.com",
+     "verified": false,
+     "via": "email",
+     "status": "pending",
+     "created_at": "2026-12-22T18:45:15.638962Z",
+     "updated_at": "2026-12-22T18:45:15.638962Z"
+    }
+   ],
+   "recovery_addresses": [
+    {
+     "id": "195a86a5-135e-4447-9446-824fd3f1ce7d",
+     "value": "ada@example.com",
+     "via": "email",
+     "created_at": "2026-12-22T18:45:15.645808Z",
+     "updated_at": "2026-12-22T18:45:15.645808Z"
+    }
+   ],
+   "metadata_public": {
+    "role": "admin",
+    "apps": [
+     "vault"
+    ]
+   },
+   "created_at": "2026-12-22T18:45:15.635322Z",
+   "updated_at": "2026-12-22T18:45:15.635322Z",
+   "organization_id": null
+  },
+  "devices": [
+   {
+    "id": "e0b685a6-0e30-4656-a84f-5a33213e85e5",
+    "ip_address": "172.20.0.1:49338",
+    "user_agent": "Python-urllib/3.13",
+    "location": ""
+   }
+  ]
+ },
+ "continue_with": [
+  {
+   "action": "redirect_browser_to",
+   "redirect_browser_to": "http://localhost:8080/settings"
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "508fcae1-028c-4660-954a-5a655e4ab8fa",
+ "organization_id": null,
+ "type": "browser",
+ "expires_at": "2026-12-22T18:55:16.459330061Z",
+ "issued_at": "2026-12-22T18:45:16.459330061Z",
+ "request_url": "http://localhost:4433/self-service/login/browser?refresh=true",
+ "ui": {
+  "action": "http://localhost:4433/self-service/login?flow=508fcae1-028c-4660-954a-5a655e4ab8fa",
+  "method": "POST",
+  "nodes": [
+   {
+    "type": "input",
+    "group": "default",
+    "attributes": {
+     "name": "csrf_token",
+     "type": "hidden",
+     "value": "K+wnzgoSx4iJpJLPtjDnj0LwB6URFKJLC3g+AOVEjbEt2VKVNWmnY/BAvUOb7egwvBBnNqgBqtLCcGXnfHQPPQ==",
+     "required": true,
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "default",
+    "attributes": {
+     "name": "identifier",
+     "type": "hidden",
+     "value": "ada",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {}
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "password",
+     "type": "password",
+     "required": true,
+     "autocomplete": "current-password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1070001,
+      "text": "Password",
+      "type": "info"
+     }
+    }
+   },
+   {
+    "type": "input",
+    "group": "password",
+    "attributes": {
+     "name": "method",
+     "type": "submit",
+     "value": "password",
+     "disabled": false,
+     "node_type": "input"
+    },
+    "messages": [],
+    "meta": {
+     "label": {
+      "id": 1010001,
+      "text": "Sign in",
+      "type": "info"
+     }
+    }
+   }
+  ],
+  "messages": [
+   {
+    "id": 1010003,
+    "text": "Please confirm this action by verifying that it is you.",
+    "type": "info"
+   }
+  ]
+ },
+ "created_at": "2026-12-22T18:45:16.465376Z",
+ "updated_at": "2026-12-22T18:45:16.465376Z",
+ "refresh": true,
+ "requested_aal": "aal1",
+ "state": "choose_method"
+}
