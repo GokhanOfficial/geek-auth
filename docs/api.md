@@ -65,7 +65,7 @@ Browser endpoint; answers with redirects.
 * active Kratos session, fresh enough → accept, 302 to Hydra's `redirect_to`
 * no session → 302 `/login?login_challenge=…`
 * session needs AAL2 → 302 `/login?login_challenge=…&aal=aal2`
-* re-authentication demanded (`prompt=login`, `max_age` exceeded, or an opaque `request`/`request_uri`) → 302 `/login?login_challenge=…&refresh=true`
+* re-authentication demanded (`prompt=login`, `max_age` exceeded, or an opaque `request`/`request_uri`) → 302 `/login?login_challenge=…&refresh=true`. One login made after the challenge was first seen satisfies the demand, also for `max_age=0`; a signed, short-lived cookie per challenge records that moment
 * Hydra remembers another subject (`skip=true`, different identity) → revoke that Hydra login session by `sid` and 302 to the original `request_url`
 * `prompt=none` and no usable session → reject with `login_required`, 302 to `redirect_to`
 * invalid or used challenge / upstream failure → 302 `/error?code=challenge_expired` (or `invalid_challenge`, `upstream_unavailable`)
@@ -153,7 +153,7 @@ Client object (never contains `client_secret` or `registration_access_token`):
 | `PATCH /api/admin/clients/{id}` | Any create field except `client_id`; only sent fields change → `{"client":{…}}` |
 | `DELETE /api/admin/clients/{id}` | 204 |
 
-Validation: redirect URIs are absolute, without fragment, wildcard or user info; `https`, `http` only for `localhost`/`127.0.0.1`/`[::1]`, or a reverse-domain custom scheme (contains a dot) for native apps. Grant types: `authorization_code`, `refresh_token`, `client_credentials`. `authorization_code` needs at least one redirect URI; `client_credentials` cannot be combined with auth method `none`. `response_types` is derived.
+Validation applies to the fields a request sends, so clients created by other tools stay editable. Redirect URIs are absolute, without fragment, wildcard or user info; `https`, `http` only for `localhost`/`127.0.0.1`/`[::1]`, or a reverse-domain custom scheme (contains a dot) for native apps. Grant types: `authorization_code`, `refresh_token`, `client_credentials`. `authorization_code` needs at least one redirect URI; `client_credentials` cannot be combined with auth method `none`. `response_types` is derived.
 
 # Ory behaviour verified against Kratos v1.3.1 and Hydra v2.3.0
 
