@@ -51,6 +51,12 @@ func New(c config.Config, log *slog.Logger, dist fs.FS) http.Handler {
 			return
 		}
 		i := session.Identity
+		if i.Metadata == nil {
+			i.Metadata = object{}
+		}
+		if i.Traits == nil {
+			i.Traits = object{}
+		}
 		respond(w, 200, object{
 			"session": object{"id": session.ID, "aal": session.AAL, "authenticated_at": session.AuthenticatedAt, "expires_at": session.ExpiresAt, "methods": session.Methods()},
 			"identity": struct {

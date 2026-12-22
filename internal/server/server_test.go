@@ -222,6 +222,16 @@ func TestMe(t *testing.T) {
 	}
 }
 
+func TestMeWithoutMetadata(t *testing.T) {
+	f := setup(t)
+	f.queue(who, 200, fmt.Sprintf(`{"id":%q,"active":true,"authenticated_at":%q,"expires_at":%q,"identity":{"id":%q,"state":"active"}}`,
+		sid, time.Now().Format(time.RFC3339), time.Now().Add(time.Hour).Format(time.RFC3339), actor))
+	body := f.request("GET", "/api/me", "", 200).Body.String()
+	for _, part := range []string{`"metadata_public":{}`, `"traits":{}`, `"apps":[]`, `"role":""`, `"is_admin":false`} {
+		expect(t, body, part)
+	}
+}
+
 func TestLogRedactionAndSecurityHeaders(t *testing.T) {
 	f := setup(t)
 	inactive := httptest.NewServer(http.NotFoundHandler())

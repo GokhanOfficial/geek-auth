@@ -20,6 +20,7 @@ The frontend localises by `code`; `message` is a developer hint only.
 | 409 | `self_lockout`, `conflict` |
 | 410 | `challenge_expired` (Hydra says the challenge was already used or is unknown) |
 | 413 / 415 | `payload_too_large` / `unsupported_media_type` |
+| 500 | `internal_error` |
 | 502 / 503 | `upstream_error` / `upstream_unavailable` |
 
 ## Mutation rules
@@ -52,7 +53,7 @@ No trailing slash on URLs.
   "is_admin": true
 }
 ```
-`name` accepts a string trait or a `{first,last}` object; missing values are `""`; `apps` is always an array.
+`name` accepts a string trait or a `{first,last}` object; missing values are `""`; `apps` is always an array, `traits` and `metadata_public` always objects; `role` is `""` when none is assigned (the admin user list shows `"user"` in that case).
 
 ### `GET /healthz`, `GET /livez`
 `/healthz` → 200 `{"status":"ok","checks":{"kratos":"ok","hydra":"ok"}}`, or 503 with `"status":"degraded"` and `"unavailable"` for the failing check. The result is cached for a few seconds. `/livez` → 200 `{"status":"ok"}` with no dependency; the container health check uses it.
@@ -66,7 +67,7 @@ Browser endpoint; answers with redirects.
 * no session → 302 `/login?login_challenge=…`
 * session needs AAL2 → 302 `/login?login_challenge=…&aal=aal2`
 * re-authentication demanded (`prompt=login`, `max_age` exceeded, or an opaque `request`/`request_uri`) → 302 `/login?login_challenge=…&refresh=true`. One login made after the challenge was first seen satisfies the demand, also for `max_age=0`; a signed, short-lived cookie per challenge records that moment
-* Hydra remembers another subject (`skip=true`, different identity) → revoke that Hydra login session by `sid` and 302 to the original `request_url`
+* Hydra remembers another subject (`skip=true`, different identity) → revoke that Hydra login session by `sid` and 302 to the original `request_url`. This comes before the re-authentication rule, which then applies to the restarted request
 * `prompt=none` and no usable session → reject with `login_required`, 302 to `redirect_to`
 * invalid or used challenge / upstream failure → 302 `/error?code=challenge_expired` (or `invalid_challenge`, `upstream_unavailable`)
 
@@ -93,7 +94,7 @@ Requires a Kratos session of the same subject. `skip` or trusted client → acce
   "identity": { "email": "…", "name": "…", "username": "…" }
 }
 ```
-401 / 403 `subject_mismatch` / 410.
+401 / 403 `aal2_required`, `subject_mismatch` / 410.
 
 ### `POST /api/hydra/consent`
 `{"consent_challenge":"…","action":"accept"|"reject","remember":false}` → 200 `{"redirect_to":"…"}`
@@ -107,6 +108,8 @@ Accepts the logout and revokes the caller's Kratos session when it belongs to th
 | `email`, `email_verified` | `traits.email`, matching `verifiable_addresses[].verified` | `email` scope |
 | `preferred_username`, `name` | `traits.username`, `traits.name` | `profile` scope |
 | `role`, `apps` | `metadata_public.role`, `metadata_public.apps` | always (`apps` defaults to `[]`, `role` omitted if empty) |
+
+`page_size` in both admin lists is 1 to 250 (400 `validation_failed` otherwise).
 
 ## Admin: users
 
