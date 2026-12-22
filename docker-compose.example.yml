@@ -1,0 +1,116 @@
+# Local evaluation stack: Kratos (SQLite) + Hydra (SQLite) + Geek-Auth.
+#
+#   cp .env.example .env    # then replace every CHANGE_ME (openssl rand -hex 16)
+#   docker compose -f docker-compose.example.yml up --build
+#
+# Portal http://localhost:8080 · Kratos http://localhost:4433 · Hydra http://localhost:4444
+# Mail sink http://localhost:8025
+#
+# The Kratos and Hydra *admin* APIs are deliberately not published to the host.
+
+name: geek-auth-example
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  kratos-migrate:
+    image: oryd/kratos:v1.3.1
+    command: migrate sql -e --yes -c /etc/config/kratos/kratos.yml
+    environment: &kratos-env
+      DSN: sqlite:///var/lib/sqlite/kratos.sqlite?_fk=true&mode=rwc
+      SECRETS_COOKIE: ${KRATOS_SECRETS_COOKIE:?set KRATOS_SECRETS_COOKIE in .env}
+      SECRETS_CIPHER: ${KRATOS_SECRETS_CIPHER:?set KRATOS_SECRETS_CIPHER in .env}
+      SQA_OPT_OUT: "true"
+    volumes:
+      - kratos-data:/var/lib/sqlite
+      - ./examples/kratos:/etc/config/kratos:ro
+    networks: [ory]
+    restart: on-failure
+
+  kratos:
+    <<: *hardening
+    image: oryd/kratos:v1.3.1
+    # --dev permits plain-http cookies on localhost. Never use it in production.
+    command: serve -c /etc/config/kratos/kratos.yml --dev --watch-courier
+    environment: *kratos-env
+    depends_on:
+      kratos-migrate: { condition: service_completed_successfully }
+    ports: ["127.0.0.1:4433:4433"]
+    volumes:
+      - kratos-data:/var/lib/sqlite
+      - ./examples/kratos:/etc/config/kratos:ro
+    tmpfs: [/tmp]
+    networks: [ory]
+
+  hydra-migrate:
+    image: oryd/hydra:v2.3.0
+    # The Hydra image ships no SQLite directory, so a fresh named volume is
+    # owned by root. This one-shot job hands it to the image's nonroot user.
+    user: "0:0"
+    entrypoint: ["sh", "-c"]
+    command:
+      - hydra migrate sql -e --yes -c /etc/config/hydra/hydra.yml && chown -R 65532:65532 /var/lib/sqlite
+    environment: &hydra-env
+      DSN: sqlite:///var/lib/sqlite/hydra.sqlite?_fk=true&mode=rwc
+      SECRETS_SYSTEM: ${HYDRA_SECRETS_SYSTEM:?set HYDRA_SECRETS_SYSTEM in .env}
+      SQA_OPT_OUT: "true"
+    volumes:
+      - hydra-data:/var/lib/sqlite
+      - ./examples/hydra:/etc/config/hydra:ro
+    networks: [ory]
+    restart: on-failure
+
+  hydra:
+    <<: *hardening
+    image: oryd/hydra:v2.3.0
+    # --dev permits a plain-http issuer on localhost. Never use it in production.
+    command: serve all --dev -c /etc/config/hydra/hydra.yml
+    environment: *hydra-env
+    depends_on:
+      hydra-migrate: { condition: service_completed_successfully }
+    ports: ["127.0.0.1:4444:4444"]
+    volumes:
+      - hydra-data:/var/lib/sqlite
+      - ./examples/hydra:/etc/config/hydra:ro
+    tmpfs: [/tmp]
+    networks: [ory]
+
+  mailpit:
+    <<: *hardening
+    image: axllent/mailpit:v1.21
+    ports: ["127.0.0.1:8025:8025"]
+    tmpfs: [/tmp]
+    networks: [ory]
+
+  geek-auth:
+    <<: *hardening
+    build: .
+    image: geek-auth:local
+    user: "10001:10001"
+    environment:
+      PORTAL_BRAND_NAME: ${PORTAL_BRAND_NAME:-Identity Portal}
+      PORTAL_PUBLIC_URL: http://localhost:8080
+      KRATOS_PUBLIC_URL: http://localhost:4433
+      KRATOS_INTERNAL_URL: http://kratos:4433
+      KRATOS_ADMIN_URL: http://kratos:4434
+      HYDRA_ADMIN_URL: http://hydra:4445
+      TRUSTED_OIDC_CLIENTS: ${TRUSTED_OIDC_CLIENTS:-}
+      ADMIN_ROLE_NAME: ${ADMIN_ROLE_NAME:-admin}
+    depends_on:
+      kratos: { condition: service_started }
+      hydra: { condition: service_started }
+    ports: ["127.0.0.1:8080:8080"]
+    mem_limit: 64m
+    pids_limit: 128
+    networks: [ory]
+
+volumes:
+  kratos-data:
+  hydra-data:
+
+networks:
+  ory:

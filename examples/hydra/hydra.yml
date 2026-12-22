@@ -1,0 +1,34 @@
+# Minimal Hydra configuration for LOCAL evaluation only.
+serve:
+  cookies:
+    same_site_mode: Lax
+
+urls:
+  self:
+    issuer: http://localhost:4444/
+    public: http://localhost:4444/
+  login: http://localhost:8080/hydra/login
+  consent: http://localhost:8080/hydra/consent
+  logout: http://localhost:8080/hydra/logout
+  post_logout_redirect: http://localhost:8080/login
+
+oauth2:
+  pkce:
+    enforced_for_public_clients: true
+  expose_internal_errors: false
+
+oidc:
+  subject_identifiers:
+    supported_types: [public]
+
+ttl:
+  login_consent_request: 30m
+  access_token: 1h
+  id_token: 1h
+  refresh_token: 720h
+  auth_code: 5m
+
+log:
+  level: info
+  format: json
+  leak_sensitive_values: false

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+/bin/
+/geek-auth
+node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/web/coverage/
+/web/test-results/
+/web/playwright-report/
+*.sqlite
+*.log
+.DS_Store
