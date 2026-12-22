@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 
@@ -137,8 +138,8 @@ func clientBadge(ch ory.Challenge, consent bool) object {
 		}
 		return v
 	}
-	if c.Name == "" {
-		c.Name = c.ID
+	if c.Name = displayName(c.Name); c.Name == "" {
+		c.Name = displayName(c.ID)
 	}
 	b := object{"id": c.ID, "name": c.Name, "uri": safe(c.URI)}
 	if consent {
@@ -146,6 +147,24 @@ func clientBadge(ch ory.Challenge, consent bool) object {
 		b["tos_uri"] = safe(c.Terms)
 	}
 	return b
+}
+
+// displayName makes a client-chosen name safe to show in a heading: no control,
+// bidirectional or other invisible characters, and a bounded length.
+func displayName(v string) string {
+	name := []rune(strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return ' '
+		}
+		if !unicode.IsPrint(r) {
+			return -1
+		}
+		return r
+	}, v)), " "))
+	if len(name) > 80 {
+		return string(name[:79]) + "…"
+	}
+	return string(name)
 }
 
 func claims(i ory.Identity, scopes []string) object {

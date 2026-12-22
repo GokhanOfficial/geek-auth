@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Button,
   Check,
@@ -46,7 +46,11 @@ export function UsersTab({ adminRole }: { adminRole: string }) {
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [warnings, setWarnings] = useState<string[]>([])
 
+  // Which query the list belongs to; a late page of an older one is dropped.
+  const current = useRef(0)
+
   useEffect(() => {
+    current.current += 1
     const controller = new AbortController()
     const timer = setTimeout(
       () => {
@@ -70,12 +74,14 @@ export function UsersTab({ adminRole }: { adminRole: string }) {
 
   async function loadMore() {
     if (!list) return
+    const asked = current.current
     setMore(true)
     try {
       const page = await api.users({ q: q.trim(), role, state, page_token: list.next })
+      if (asked !== current.current) return
       setList({ users: [...list.users, ...page.users], next: page.next_page_token, truncated: page.truncated })
     } catch (failure) {
-      setError(failure instanceof ApiError ? failure.code : 'upstream_error')
+      if (asked === current.current) setError(failure instanceof ApiError ? failure.code : 'upstream_error')
     } finally {
       setMore(false)
     }

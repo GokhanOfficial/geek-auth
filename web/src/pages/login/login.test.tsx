@@ -167,6 +167,38 @@ describe('sign-in for an app', () => {
     expect(server.to(SUBMIT)).toHaveLength(0)
   })
 
+  it.each([
+    ['the sign-out cannot be prepared', { status: 500 }, { status: 204 }],
+    ['the sign-out itself fails', { body: { logout_url: 'x', logout_token: 'T' } }, { status: 500 }],
+  ])('keeps the old account out of the app when %s', async (_name, prepare, finish) => {
+    const server = fakeServer({
+      [START]: [{ body: fresh(loginRefresh) }, already],
+      [CLIENT]: badge,
+      'GET /self-service/logout/browser': prepare,
+      'GET /self-service/logout': finish,
+      [COMPLETE]: { body: { redirect_to: 'https://hydra.example.com/continue' } },
+    })
+    const { user, assign } = openApp('/login?login_challenge=CHALLENGE&refresh=true')
+    await user.click(await screen.findByRole('button', { name: 'Use another account' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use another account' })).toBeEnabled()
+    expect(server.to(COMPLETE)).toHaveLength(0)
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('starts over for another account after signing out', async () => {
+    const server = fakeServer({
+      [START]: [{ body: fresh(loginRefresh) }, { body: login() }],
+      [CLIENT]: badge,
+      'GET /self-service/logout/browser': { body: { logout_url: 'x', logout_token: 'T' } },
+      'GET /self-service/logout': { status: 204 },
+    })
+    const { user } = openApp('/login?login_challenge=CHALLENGE&refresh=true')
+    await user.click(await screen.findByRole('button', { name: 'Use another account' }))
+    expect(await screen.findByRole('heading', { name: 'Continue to Vaultwarden' })).toBeInTheDocument()
+    expect(server.to(START)[1]?.url.searchParams.has('refresh')).toBe(false)
+  })
+
   it('refuses a redirect that is not http(s)', async () => {
     fakeServer({ [START]: already, [CLIENT]: badge, [COMPLETE]: { body: { redirect_to: 'javascript:alert(1)' } } })
     const { assign } = openApp('/login?login_challenge=CHALLENGE')

@@ -78,7 +78,7 @@ No session needed. For the "Continue to …" badge.
 ```json
 { "client": { "id": "…", "name": "Vaultwarden", "uri": "https://vault.example.com" } }
 ```
-`name` falls back to the client id; `uri` is `""` unless it is http(s).
+`name` falls back to the client id, without invisible or bidirectional control characters and cut to 80 characters; `uri` is `""` unless it is http(s).
 
 ### `POST /api/hydra/login/complete`
 `{"login_challenge":"…"}` → 200 `{"redirect_to":"…"}`; 401 `unauthenticated`; 403 `aal2_required` / `reauth_required`; 410 `challenge_expired`.

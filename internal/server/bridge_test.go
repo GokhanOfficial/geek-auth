@@ -253,6 +253,20 @@ func TestPostedAuthorizationNeedsFreshLogin(t *testing.T) {
 	expect(t, f.request("GET", loginPath, "", 302).Header().Get("Location"), "refresh=true")
 }
 
+func TestDisplayName(t *testing.T) {
+	for in, want := range map[string]string{
+		"Vault  \u202eevil\u2066\n": "Vault evil", "\u200b\u202e": "", "Çağrı Notları": "Çağrı Notları",
+		strings.Repeat("ş", 81): strings.Repeat("ş", 79) + "…",
+	} {
+		if got := displayName(in); got != want {
+			t.Errorf("%q: got %q", in, got)
+		}
+	}
+	f := setup(t)
+	f.queue(login, 200, `{"request_url":"https://id.example.com/auth?client_id=web","client":{"client_id":"web","client_name":"\u202e\u200b"}}`)
+	expect(t, f.request("GET", "/api"+loginPath, "", 200).Body.String(), `"name":"web"`)
+}
+
 func TestDuplicateChallenge(t *testing.T) {
 	f := setup(t)
 	expect(t, f.request("GET", loginPath+"&login_challenge=other", "", 302).Header().Get("Location"), "/error?code=invalid_challenge")

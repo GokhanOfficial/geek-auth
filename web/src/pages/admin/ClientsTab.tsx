@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Check, ConfirmDialog, CopyValue, Dialog, Field, Loading, Notice, SelectField, TagField, TextArea } from '../../components/ui'
 import { codeKey, useI18n } from '../../i18n'
 import { api, ApiError, type AuthMethod, type ClientInput, type OidcClient } from '../../lib/api'
@@ -30,7 +30,11 @@ export function ClientsTab() {
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [warnings, setWarnings] = useState<string[]>([])
 
+  // Which load the list belongs to; a late page of an older one is dropped.
+  const current = useRef(0)
+
   useEffect(() => {
+    current.current += 1
     let alive = true
     api.clients().then(
       (page) => {
@@ -49,13 +53,15 @@ export function ClientsTab() {
   }, [version])
 
   async function loadMore() {
+    const asked = current.current
     setMore(true)
     try {
       const page = await api.clients(next)
+      if (asked !== current.current) return
       setClients((old) => [...(old ?? []), ...page.clients])
       setNext(page.next_page_token)
     } catch (failure) {
-      setError(failure instanceof ApiError ? failure.code : 'upstream_error')
+      if (asked === current.current) setError(failure instanceof ApiError ? failure.code : 'upstream_error')
     } finally {
       setMore(false)
     }

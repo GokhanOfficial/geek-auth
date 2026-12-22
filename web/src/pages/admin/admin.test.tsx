@@ -40,6 +40,30 @@ describe('access', () => {
 })
 
 describe('users', () => {
+  it('drops a late page of a list that is no longer shown', async () => {
+    let release: () => void = () => undefined
+    const late = new Promise<void>((resolve) => (release = resolve))
+    const server = fakeServer({
+      ...asAdmin,
+      [USERS]: async ({ url }) => {
+        if (url.searchParams.get('page_token')) {
+          await late
+          return page(person({ id: 'u9', name: 'Late Example' }))
+        }
+        if (url.searchParams.get('role')) return page(person({ id: 'u2', name: 'Filtered Example' }))
+        return { body: { users: [person()], next_page_token: 'NEXT', truncated: false } }
+      },
+    })
+    const { user } = openApp('/admin/users')
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    await user.selectOptions(screen.getByLabelText('Role'), 'admin')
+    expect(await screen.findByRole('button', { name: 'Filtered Example' })).toBeInTheDocument()
+    release()
+    await waitFor(() => expect(server.to(USERS)).toHaveLength(3))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('button', { name: 'Late Example' })).not.toBeInTheDocument()
+  })
+
   it('creates a person with a one-time link', async () => {
     const link = 'http://localhost:4433/self-service/recovery?flow=f&token=t'
     const server = fakeServer({

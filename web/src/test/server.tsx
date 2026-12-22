@@ -17,7 +17,7 @@ export interface Call {
   init: RequestInit
 }
 type Reply = { status?: number; body?: unknown }
-type Handler = Reply | ((call: Call) => Reply)
+type Handler = Reply | ((call: Call) => Reply | Promise<Reply>)
 
 /**
  * Stands in for the portal API and Kratos. Routes are `"METHOD /path"`; a list
@@ -48,7 +48,7 @@ export function fakeServer(routes: Record<string, Handler | Handler[]>) {
     if (!entry) throw new TypeError(`no route: ${key}`)
     const n = (counts[key] = (counts[key] ?? 0) + 1)
     const handler = Array.isArray(entry) ? (entry[n - 1] ?? entry.at(-1)) : entry
-    const { status = 200, body } = (typeof handler === 'function' ? handler(call) : handler) as Reply
+    const { status = 200, body } = (await (typeof handler === 'function' ? handler(call) : handler)) as Reply
     return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status })
   })
   const to = (key: string) => calls.filter((c) => `${c.method} ${c.url.pathname}` === key)

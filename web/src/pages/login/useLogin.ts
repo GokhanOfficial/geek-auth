@@ -368,14 +368,24 @@ export function useLogin(params: LoginParams) {
     working.current = true
     setBusy('switch')
     clearFeedback()
-    const result = await kratos.logout(base)
-    if (result.type === 'ok') await kratos.finishLogout(base, result.data.logout_token)
-    forgetMe()
-    setFatal(null)
-    setScene('idle')
-    await steps.current.start({ refresh: false, aal2: false, returnTo: attempt.current.returnTo })
-    working.current = false
-    setBusy(null)
+    try {
+      // Without a confirmed sign-out the next step would find the old session
+      // and complete an app's challenge for the account the person is leaving.
+      const session = await kratos.logout(base)
+      const gone = session.type === 'ok' ? await kratos.finishLogout(base, session.data.logout_token) : session
+      if (gone.type !== 'ok' && !(gone.type === 'error' && gone.status === 401)) {
+        setOffline(gone.type === 'error' ? gone.id : 'upstream_error')
+        flashError()
+        return
+      }
+      forgetMe()
+      setFatal(null)
+      setScene('idle')
+      await steps.current.start({ refresh: false, aal2: false, returnTo: attempt.current.returnTo })
+    } finally {
+      working.current = false
+      setBusy(null)
+    }
   }
 
   return {
