@@ -141,6 +141,10 @@ def main():
         check("user created", status == 201, created)
         user_id = created["user"]["id"]
         _, found = admin.api("GET", f"/api/admin/users?q={user_name}")
+        _, cleared = admin.api("PATCH", f"/api/admin/users/{user_id}", {"username": ""})
+        check("username can be removed", cleared.get("user", {}).get("username") == "", cleared)
+        status, _ = admin.api("PATCH", f"/api/admin/users/{user_id}", {"username": user_name})
+        check("username can be set again", status == 200, status)
         check("user found by search", [u["id"] for u in found["users"]] == [user_id], found)
 
         status, created = admin.api("POST", "/api/admin/clients", {

@@ -13,7 +13,7 @@ The frontend localises by `code`; `message` is a developer hint only.
 
 | Status | `code` values |
 | --- | --- |
-| 400 | `invalid_request`, `invalid_challenge`, `validation_failed` (may carry `error.fields: {"field": "reason"}`) |
+| 400 | `invalid_request`, `invalid_challenge`, `validation_failed` |
 | 401 | `unauthenticated` |
 | 403 | `forbidden`, `origin_mismatch`, `aal2_required`, `reauth_required`, `subject_mismatch` |
 | 404 | `not_found` |
@@ -126,7 +126,7 @@ User object:
 | `GET /api/admin/users?q=&state=&role=&page_token=&page_size=` | `{"users":[…],"next_page_token":"","truncated":false}`. With any filter the server scans the directory up to a cap and matches id, e-mail, username and name case-insensitively; `truncated` is true when the cap was hit. |
 | `POST /api/admin/users` | `{"email","username","name","password"?,"role":"admin"\|"user","apps":[],"send_recovery_link":bool}` → 201 `{"user":{…},"recovery":{"link":"…","code":"","expires_at":"…"}\|null}`. Exactly one of `password` and `send_recovery_link: true`. If the user was created but the link failed: 201, `recovery: null`, `warnings: ["recovery_failed"]`. |
 | `GET /api/admin/users/{id}` | `{"user":{…}}` |
-| `PATCH /api/admin/users/{id}` | Any of `email`, `username`, `name`, `role`, `apps`, `state` (`active`/`inactive`). Other `metadata_public` keys and traits are preserved. → `{"user":{…},"warnings":[]}` |
+| `PATCH /api/admin/users/{id}` | Any of `email`, `username`, `name`, `role`, `apps`, `state` (`active`/`inactive`). An empty `username` or `name` removes the trait. Other `metadata_public` keys and traits are preserved. → `{"user":{…},"warnings":[]}` |
 | `DELETE /api/admin/users/{id}` | 204 |
 | `DELETE /api/admin/users/{id}/sessions` | → 200 `{"warnings":[]}` |
 | `POST /api/admin/users/{id}/recovery` | → `{"recovery":{…}}` |
@@ -171,3 +171,5 @@ Validation applies to the fields a request sends, so clients created by other to
 * `whoami`: 401 without session, 403 `error.id = session_aal2_required` when a second factor is pending.
 * `POST /admin/recovery/link` returns `{recovery_link, expires_at}` when the link strategy is enabled; `POST /admin/recovery/code` returns `{recovery_link, recovery_code, expires_at}` and lands on `/recovery?flow=…`.
 * Hydra JSON Patch on a client keeps its secret. `DELETE /admin/oauth2/auth/sessions/login?sid=…` clears `skip`; `DELETE /admin/oauth2/auth/sessions/consent?subject=…&all=true` revokes tokens.
+* A successful save in one settings method discards what another method has pending in the same flow (unconfirmed recovery codes, a passkey challenge), so the frontend uses one flow per method.
+* A wrong recovery code answers 200 with the flow and an error message. Recovery flows created by an administrator have no `csrf_token` node.

@@ -9,7 +9,14 @@ import (
 type Patch struct {
 	Op    string `json:"op"`
 	Path  string `json:"path"`
-	Value any    `json:"value"`
+	Value any    `json:"value,omitempty"`
+}
+
+// Remove deletes a key that must exist.
+func Remove(parent, key string) Patch {
+	patch := Change(parent, key, nil, true)
+	patch.Op = "remove"
+	return patch
 }
 
 func Change(parent, key string, value any, exists bool) Patch {

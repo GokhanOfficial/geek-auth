@@ -170,6 +170,14 @@ func (s *server) patchUser(a *adminRequest) (object, error) {
 	for _, key := range []string{"email", "username", "name"} {
 		if fields[key] != nil {
 			_, exists := old.Traits[key]
+			// An empty optional trait is removed: "" would violate the schema's
+			// pattern and occupy the unique, empty login name.
+			if value := *fields[key].(*string); key != "email" && value == "" {
+				if exists {
+					changes = append(changes, ory.Remove("/traits", key))
+				}
+				continue
+			}
 			changes = append(changes, ory.Change("/traits", key, fields[key], exists))
 		}
 	}
@@ -185,6 +193,9 @@ func (s *server) patchUser(a *adminRequest) (object, error) {
 	}
 	if state != "" {
 		changes = append(changes, ory.Change("", "state", state, true))
+	}
+	if len(changes) == 0 {
+		return object{"user": userView(old, a.actor), "warnings": []string{}}, nil
 	}
 	i, err := s.ory.Identity(a.Context(), "PATCH", a.id, changes)
 	if err != nil {

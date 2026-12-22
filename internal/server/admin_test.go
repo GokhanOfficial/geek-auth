@@ -190,6 +190,20 @@ func TestPatch(t *testing.T) {
 	}
 }
 
+func TestEmptyTraitIsRemoved(t *testing.T) {
+	f := setup(t)
+	patch := "PATCH " + identities + "/" + target
+	f.admin()
+	f.queue("GET "+identities+"/"+target, 200, `{"id":"`+target+`","state":"active","traits":{"email":"old@example.com","username":"old"}}`)
+	f.queue(patch, 200, identity(target, "user"))
+	f.request("PATCH", users+"/"+target, `{"username":"","name":""}`, 200)
+	equalJSON(t, f.one(patch).body, `[{"op":"remove","path":"/traits/username"}]`)
+	// Nothing to change: no write at all.
+	f.admin()
+	f.queue("GET "+identities+"/"+target, 200, `{"id":"`+target+`","state":"active","traits":{"email":"old@example.com"}}`)
+	f.request("PATCH", users+"/"+target, `{"username":""}`, 200)
+}
+
 func TestRecovery(t *testing.T) {
 	f := setup(t)
 	f.admin()
