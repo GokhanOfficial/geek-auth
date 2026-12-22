@@ -264,6 +264,10 @@ func TestInvalidInput(t *testing.T) {
 		f.admin()
 		f.request("DELETE", clients+"/"+id, "", 400)
 	}
+	for _, path := range []string{users, clients} {
+		f.admin()
+		f.request("GET", path+"?page_token="+strings.Repeat("x", 1025), "", 400)
+	}
 	for _, id := range []string{"bad", "%2e%2e"} {
 		f.admin()
 		f.request("DELETE", users+"/"+id, "", 400)

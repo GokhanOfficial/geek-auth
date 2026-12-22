@@ -29,7 +29,10 @@ func loginRequirements(raw string) (loginPolicy, error) {
 	if err != nil {
 		return loginPolicy{}, ory.ErrInvalidResponse
 	}
-	p := loginPolicy{force: q.Has("request") || q.Has("request_uri")}
+	// Hydra reports only the URL. Parameters inside a request object, or in the
+	// body of a POST authorization request (then client_id is missing too), are
+	// invisible here and may ask for a fresh login, so assume that they do.
+	p := loginPolicy{force: q.Has("request") || q.Has("request_uri") || !q.Has("client_id")}
 	for _, param := range q["prompt"] {
 		for _, v := range strings.Fields(param) {
 			switch v {

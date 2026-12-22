@@ -131,6 +131,9 @@ func pagination(r *http.Request) (url.Values, error) {
 		q.Set("page_size", strconv.Itoa(n))
 	}
 	if token := r.URL.Query().Get("page_token"); token != "" {
+		if len(token) > 1024 {
+			return nil, validation
+		}
 		q.Set("page_token", token)
 	}
 	return q, nil

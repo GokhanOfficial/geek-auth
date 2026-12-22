@@ -16,7 +16,7 @@ const (
 )
 
 func loginRequest(query string) string {
-	return fmt.Sprintf(`{"request_url":"https://id.example.com/auth?%s","client":{"client_id":"web","client_uri":"javascript:bad"}}`, query)
+	return fmt.Sprintf(`{"request_url":"https://id.example.com/auth?client_id=web&%s","client":{"client_id":"web","client_uri":"javascript:bad"}}`, query)
 }
 
 func TestLogin(t *testing.T) {
@@ -242,6 +242,21 @@ func TestFreshnessAtCompletion(t *testing.T) {
 	f.queue(acceptLogin, 200, redirect)
 	f.request("POST", completePath, completeBody, 200)
 	f.one(acceptLogin)
+}
+
+// Hydra drops the parameters of a POST authorization request from request_url,
+// so a prompt=login in its body must not turn into silent single sign-on.
+func TestPostedAuthorizationNeedsFreshLogin(t *testing.T) {
+	f := setup(t)
+	f.queue(login, 200, `{"request_url":"https://id.example.com/auth","client":{"client_id":"web"}}`)
+	f.queue(who, 200, session("owner", time.Now()))
+	expect(t, f.request("GET", loginPath, "", 302).Header().Get("Location"), "refresh=true")
+}
+
+func TestDuplicateChallenge(t *testing.T) {
+	f := setup(t)
+	expect(t, f.request("GET", loginPath+"&login_challenge=other", "", 302).Header().Get("Location"), "/error?code=invalid_challenge")
+	f.request("GET", "/api"+consentPath+"&consent_challenge=other", "", 400)
 }
 
 // max_age=0 can never be satisfied by comparing ages; one login made after the

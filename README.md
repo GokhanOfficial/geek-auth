@@ -96,7 +96,7 @@ Hydra ID tokens and UserInfo carry `email` and `email_verified` (scope `email`),
 * **Kratos is the only authority.** Every request that needs a user asks Kratos `whoami`. Hydra's remembered login never replaces a live Kratos session, so revoking a session ends SSO at once.
 * **Fail closed.** If Kratos cannot answer, protected routes answer 502/503.
 * **Admin API:** active session, then the admin role, then an exact `Origin`/`Referer` match for every mutation. Administrators cannot demote, freeze or delete themselves.
-* **Forced re-authentication** (`prompt=login`, `max_age`) is checked against the time of the Kratos login. Hydra does not verify this itself.
+* **Forced re-authentication** (`prompt=login`, `max_age`) is checked against the time of the Kratos login. Hydra does not verify this itself, and the `auth_time` it puts into ID tokens is the moment the portal accepted the request, not of the Kratos login.
 * **Revocation reaches tokens.** Freezing or deleting a user, revoking sessions, or changing role or apps also revokes the user's Hydra sessions and tokens. Self-contained JWT access tokens stay valid until they expire; Hydra's default is opaque tokens.
 * **Secrets:** a client secret is shown once and never stored. Logs contain no query strings, cookies, secrets, recovery links or e-mail addresses. Admin changes produce an audit line with ids only.
 * **Browser:** strict CSP without inline code, `X-Frame-Options: DENY`, `no-referrer`, no third-party requests.

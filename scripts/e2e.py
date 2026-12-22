@@ -37,7 +37,9 @@ class Browser:
     def call(self, method, url, body=None, **headers):
         headers = {"Accept": "application/json", **{k.replace("_", "-"): v for k, v in headers.items()}}
         data = None
-        if body is not None:
+        if isinstance(body, bytes):
+            data = body
+        elif body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
         try:
             res = self.opener.open(ur.Request(url, data, headers, method=method), timeout=15)
@@ -190,6 +192,10 @@ def main():
         page = user.follow(authorize_url(client_id))
         check("second login needs no screen", page.startswith(CALLBACK) and query(page, "code"), page[:80])
         time.sleep(1)
+        target, _, form = authorize_url(client_id, prompt="login").partition("?")
+        _, _, location = user.call("POST", target, form.encode(), Content_Type="application/x-www-form-urlencoded")
+        page = user.follow(location)
+        check("prompt=login sent by POST is honoured too", query(page, "refresh") == "true", page[:80])
         page = user.follow(authorize_url(client_id, prompt="login"))
         challenge = query(page, "login_challenge")
         check("prompt=login shows the login page", query(page, "refresh") == "true" and challenge, page[:80])

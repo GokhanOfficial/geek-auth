@@ -66,7 +66,7 @@ Browser endpoint; answers with redirects.
 * active Kratos session, fresh enough → accept, 302 to Hydra's `redirect_to`
 * no session → 302 `/login?login_challenge=…`
 * session needs AAL2 → 302 `/login?login_challenge=…&aal=aal2`
-* re-authentication demanded (`prompt=login`, `max_age` exceeded, or an opaque `request`/`request_uri`) → 302 `/login?login_challenge=…&refresh=true`. One login made after the challenge was first seen satisfies the demand, also for `max_age=0`; a signed, short-lived cookie per challenge records that moment
+* re-authentication demanded (`prompt=login`, `max_age` exceeded, an opaque `request`/`request_uri`, or an authorization request sent by POST, whose parameters Hydra does not report) → 302 `/login?login_challenge=…&refresh=true`. One login made after the challenge was first seen satisfies the demand, also for `max_age=0`; a signed, short-lived cookie per challenge records that moment
 * Hydra remembers another subject (`skip=true`, different identity) → revoke that Hydra login session by `sid` and 302 to the original `request_url`. This comes before the re-authentication rule, which then applies to the restarted request
 * `prompt=none` and no usable session → reject with `login_required`, 302 to `redirect_to`
 * invalid or used challenge / upstream failure → 302 `/error?code=challenge_expired` (or `invalid_challenge`, `upstream_unavailable`)
@@ -109,7 +109,7 @@ Accepts the logout and revokes the caller's Kratos session when it belongs to th
 | `preferred_username`, `name` | `traits.username`, `traits.name` | `profile` scope |
 | `role`, `apps` | `metadata_public.role`, `metadata_public.apps` | always (`apps` defaults to `[]`, `role` omitted if empty) |
 
-`page_size` in both admin lists is 1 to 250 (400 `validation_failed` otherwise).
+`page_size` in both admin lists is 1 to 250 and `page_token` at most 1024 characters (400 `validation_failed` otherwise).
 
 ## Admin: users
 

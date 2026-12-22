@@ -222,6 +222,16 @@ func TestMe(t *testing.T) {
 	}
 }
 
+func TestExpiredSession(t *testing.T) {
+	f := setup(t)
+	expired := fmt.Sprintf(`{"id":%q,"active":true,"authenticated_at":%q,"expires_at":%q,"identity":{"id":%q,"state":"active","metadata_public":{"role":"owner"}}}`,
+		sid, time.Now().Add(-time.Hour).Format(time.RFC3339), time.Now().Add(-time.Minute).Format(time.RFC3339), actor)
+	for _, path := range []string{"/api/me", users, clients} {
+		f.queue(who, 200, expired)
+		f.request("GET", path, "", 401)
+	}
+}
+
 func TestMeWithoutMetadata(t *testing.T) {
 	f := setup(t)
 	f.queue(who, 200, fmt.Sprintf(`{"id":%q,"active":true,"authenticated_at":%q,"expires_at":%q,"identity":{"id":%q,"state":"active"}}`,
