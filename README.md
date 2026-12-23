@@ -75,6 +75,7 @@ Requirements outside the container:
    * `selfservice.allowed_return_urls` lists the portal and every first-party app that uses `return_to`. Kratos is the only validator of `return_to`.
    * `passkey.config.rp.id` is the parent domain and `origins` contains the portal origin. Changing `rp.id` later invalidates every passkey.
    * `session.whoami.required_aal: highest_available`, so that an enrolled second factor is really enforced.
+     Stock Kratos then asks for the second factor after a passkey login too; [`kratos/`](kratos/README.md) has an optional patched image that does not.
    * The identity schema has string traits `email`, `username` and `name` (`examples/kratos/identity.schema.json`).
    * Enable the `link` method for one-click admin recovery links. Without it the portal uses the `code` method and shows a link plus a code.
 5. **Hydra:** `urls.login`, `urls.consent` and `urls.logout` point to `/hydra/login`, `/hydra/consent` and `/hydra/logout` on the portal.

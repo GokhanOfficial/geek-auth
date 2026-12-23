@@ -1,0 +1,162 @@
+diff --git a/selfservice/strategy/passkey/passkey_login.go b/selfservice/strategy/passkey/passkey_login.go
+index 6678248..978f97d 100644
+--- a/selfservice/strategy/passkey/passkey_login.go
++++ b/selfservice/strategy/passkey/passkey_login.go
+@@ -149,7 +149,7 @@ type updateLoginFlowWithPasskeyMethod struct {
+ 	Login string `json:"passkey_login"`
+ }
+ 
+-func (s *Strategy) Login(w http.ResponseWriter, r *http.Request, f *login.Flow, _ *session.Session) (i *identity.Identity, err error) {
++func (s *Strategy) Login(w http.ResponseWriter, r *http.Request, f *login.Flow, sess *session.Session) (i *identity.Identity, err error) {
+ 	ctx, span := s.d.Tracer(r.Context()).Tracer().Start(r.Context(), "selfservice.strategy.passkey.strategy.Login")
+ 	defer otelx.End(span, &err)
+ 
+@@ -183,10 +183,10 @@ func (s *Strategy) Login(w http.ResponseWriter, r *http.Request, f *login.Flow,
+ 		return nil, s.handleLoginError(r, f, err)
+ 	}
+ 
+-	return s.loginPasswordless(ctx, w, r, f, &p)
++	return s.loginPasswordless(ctx, w, r, f, &p, sess)
+ }
+ 
+-func (s *Strategy) loginPasswordless(ctx context.Context, w http.ResponseWriter, r *http.Request, f *login.Flow, p *updateLoginFlowWithPasskeyMethod) (i *identity.Identity, err error) {
++func (s *Strategy) loginPasswordless(ctx context.Context, w http.ResponseWriter, r *http.Request, f *login.Flow, p *updateLoginFlowWithPasskeyMethod, sess *session.Session) (i *identity.Identity, err error) {
+ 	if err := login.CheckAAL(f, identity.AuthenticatorAssuranceLevel1); err != nil {
+ 		trace.SpanFromContext(ctx).SetAttributes(attribute.String("not_responsible_reason", "requested AAL is not AAL1"))
+ 		return nil, s.handleLoginError(r, f, err)
+@@ -214,10 +214,10 @@ func (s *Strategy) loginPasswordless(ctx context.Context, w http.ResponseWriter,
+ 		return nil, errors.WithStack(flow.ErrCompletedByStrategy)
+ 	}
+ 
+-	return s.loginAuthenticate(ctx, r, f, p, identity.AuthenticatorAssuranceLevel1)
++	return s.loginAuthenticate(ctx, r, f, p, sess)
+ }
+ 
+-func (s *Strategy) loginAuthenticate(ctx context.Context, r *http.Request, f *login.Flow, p *updateLoginFlowWithPasskeyMethod, _ identity.AuthenticatorAssuranceLevel) (*identity.Identity, error) {
++func (s *Strategy) loginAuthenticate(ctx context.Context, r *http.Request, f *login.Flow, p *updateLoginFlowWithPasskeyMethod, sess *session.Session) (*identity.Identity, error) {
+ 	web, err := webauthn.New(s.d.Config().PasskeyConfig(ctx))
+ 	if err != nil {
+ 		return nil, s.handleLoginError(r, f, errors.WithStack(herodot.ErrInternalServerError.WithReasonf("Unable to get webAuthn config.").WithDebug(err.Error())))
+@@ -286,6 +286,14 @@ func (s *Strategy) loginAuthenticate(ctx context.Context, r *http.Request, f *lo
+ 		return nil, s.handleLoginError(r, f, errors.WithStack(herodot.ErrInternalServerError.WithReason("Could not update flow").WithDebug(err.Error())))
+ 	}
+ 
++	// Geek-Auth: a passkey that verified its user (PIN, fingerprint, face) is two
++	// factors in one step. The flag is part of the data whose signature was checked
++	// above. The login handler adds the AAL1 entry; both together make AAL2. Without
++	// user verification the session stays AAL1 and a second factor is still required.
++	if webAuthnResponse.Response.AuthenticatorData.Flags.HasUserVerified() {
++		sess.CompletedLoginFor(s.ID(), identity.AuthenticatorAssuranceLevel2)
++	}
++
+ 	return i, nil
+ }
+ 
+diff --git a/selfservice/strategy/passkey/passkey_login_aal_test.go b/selfservice/strategy/passkey/passkey_login_aal_test.go
+new file mode 100644
+index 0000000..048018c
+--- /dev/null
++++ b/selfservice/strategy/passkey/passkey_login_aal_test.go
+@@ -0,0 +1,102 @@
++// Copyright © 2026 Geek-Auth contributors
++// SPDX-License-Identifier: Apache-2.0
++
++package passkey_test
++
++import (
++	"crypto/ecdsa"
++	"crypto/elliptic"
++	"crypto/rand"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/json"
++	"net/http"
++	"net/url"
++	"testing"
++
++	"github.com/fxamacker/cbor/v2"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++	"github.com/tidwall/gjson"
++	"github.com/tidwall/sjson"
++
++	"github.com/ory/kratos/driver/config"
++	"github.com/ory/kratos/identity"
++	"github.com/ory/kratos/internal/testhelpers"
++	"github.com/ory/kratos/ui/node"
++)
++
++const (
++	flagUserPresent  = 0x01
++	flagUserVerified = 0x04
++)
++
++// signedPasskey returns credentials and a response to the fixture challenge,
++// signed by a fresh key. `sent` replaces the flags after signing.
++func signedPasskey(t *testing.T, signed, sent byte) (credentials []byte, response string) {
++	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	require.NoError(t, err)
++	public, err := cbor.Marshal(map[int]any{
++		1: 2, 3: -7, -1: 1, -2: key.X.FillBytes(make([]byte, 32)), -3: key.Y.FillBytes(make([]byte, 32)),
++	})
++	require.NoError(t, err)
++	credentials, err = sjson.SetBytes(loginPasswordlessCredentials, "credentials.0.public_key", base64.StdEncoding.EncodeToString(public))
++	require.NoError(t, err)
++
++	clientData, err := json.Marshal(map[string]string{
++		"type":      "webauthn.get",
++		"challenge": gjson.GetBytes(loginPasswordlessContext, "passkey_session_data.challenge").String(),
++		"origin":    "http://localhost:4455",
++	})
++	require.NoError(t, err)
++	rpID, clientHash := sha256.Sum256([]byte("localhost")), sha256.Sum256(clientData)
++	authData := append(append(rpID[:], signed), 0, 0, 0, 9)
++	digest := sha256.Sum256(append(append([]byte{}, authData...), clientHash[:]...))
++	signature, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
++	require.NoError(t, err)
++	authData[32] = sent
++
++	response = string(loginPasswordlessResponse)
++	for path, value := range map[string][]byte{
++		"response.authenticatorData": authData, "response.clientDataJSON": clientData, "response.signature": signature,
++	} {
++		response, err = sjson.Set(response, path, base64.RawURLEncoding.EncodeToString(value))
++		require.NoError(t, err)
++	}
++	return credentials, response
++}
++
++func TestPasskeyAssuranceLevel(t *testing.T) {
++	fix := newLoginFixture(t)
++	fix.conf.MustSet(ctx, config.ViperKeySessionWhoAmIAAL, "aal1")
++
++	login := func(t *testing.T, signed, sent byte) (string, *http.Response) {
++		credentials, response := signedPasskey(t, signed, sent)
++		fix.createIdentityWithPasskey(t, identity.Credentials{Config: credentials, Version: 1})
++		body, res, _ := fix.submitWebAuthnLoginWithClient(t, true, loginPasswordlessContext, testhelpers.NewClientWithCookies(t), func(values url.Values) {
++			values.Set(node.PasskeyLogin, response)
++		}, testhelpers.InitFlowWithAAL(identity.AuthenticatorAssuranceLevel1))
++		return body, res
++	}
++
++	for _, tc := range []struct {
++		name  string
++		flags byte
++		want  identity.AuthenticatorAssuranceLevel
++	}{
++		{"user verified", flagUserPresent | flagUserVerified, identity.AuthenticatorAssuranceLevel2},
++		{"user only present", flagUserPresent, identity.AuthenticatorAssuranceLevel1},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			body, res := login(t, tc.flags, tc.flags)
++			require.Equal(t, http.StatusOK, res.StatusCode, "%s", body)
++			assert.EqualValues(t, tc.want, gjson.Get(body, "session.authenticator_assurance_level").String(), "%s", body)
++		})
++	}
++
++	t.Run("forged flag is rejected", func(t *testing.T) {
++		body, res := login(t, flagUserPresent, flagUserPresent|flagUserVerified)
++		assert.Equal(t, http.StatusBadRequest, res.StatusCode, "%s", body)
++		assert.False(t, gjson.Get(body, "session").Exists(), "%s", body)
++	})
++}

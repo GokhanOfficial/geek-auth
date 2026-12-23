@@ -13,6 +13,7 @@ Portal for Ory Kratos (identities, sessions) and Ory Hydra (OIDC). One Go binary
 | `web/` | React 19 + Vite + Tailwind v4; `web/embed.go` embeds `web/dist` |
 | `docs/api.md` | HTTP contract and verified Ory behaviour. Change it first |
 | `examples/`, `docker-compose.example.yml` | Local evaluation stack |
+| `kratos/` | Optional patched Kratos: a user-verified passkey counts as two factors |
 | `scripts/` | First admin, hardened image smoke test, end-to-end check |
 
 The browser talks to Kratos public directly (CORS, cookies) for login, settings and recovery. It never talks to an admin API. The backend only reads the session and calls the admin APIs.
