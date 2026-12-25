@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import type { UiMessage } from '../lib/kratos'
+import type { Failure, UiMessage } from '../lib/kratos'
 import { createStore, readPreference, useStore, writePreference } from '../lib/store'
 import { en, type Dictionary, type Key } from './en'
 import { tr } from './tr'
@@ -42,6 +42,8 @@ export interface Translator {
   date: (iso: string) => string
   dateTime: (iso: string) => string
   message: (message: UiMessage) => string
+  /** A failed call to Kratos, with the time to wait if it is known. */
+  failure: (failure: Failure) => string
 }
 
 /** Kratos message ids are stable; its texts are English only. */
@@ -106,6 +108,11 @@ export function translator(lang: Lang): Translator {
       if (!key) return message.text
       const text = fill(dictionary[key], (message.context ?? {}) as Vars)
       return /\{\w+\}/.test(text) ? message.text : text
+    },
+    failure: ({ id, wait }) => {
+      if (id !== 'rate_limited' || !wait) return t(codeKey(id))
+      const [value, unit] = wait < 100 ? [wait, 'second'] : [Math.ceil(wait / 60), 'minute']
+      return t('limit.wait', { time: new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(value) })
     },
   }
 }

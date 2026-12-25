@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePageTitle } from '../../components/Shell'
 import { Stage } from '../../components/Stage'
 import { Button, Field, Loading, Messages, Notice, PasswordField, TabPanel, Tabs } from '../../components/ui'
-import { codeKey, useI18n, type Key } from '../../i18n'
+import { useI18n, type Key } from '../../i18n'
 import { messagesFor, node, nodeValue, type Flow, type UiMessage } from '../../lib/kratos'
 import { Link, useRoute } from '../../lib/router'
 import { useConfig } from '../../lib/session'
@@ -112,15 +112,16 @@ function FatalCard({ kind, login }: { kind: Fatal; login: Login }) {
 
 /** What went wrong or changed, inside the card and next to the form. */
 function Feedback({ login, messages }: { login: Login; messages: UiMessage[] }) {
-  const { t } = useI18n()
-  // The heading already says why this flow exists.
-  const relevant = messages.filter((m) => m.id !== 1010003 && m.id !== 1010004)
+  const { t, failure } = useI18n()
+  // The heading already says why this flow exists. Without an answer, the
+  // messages of the flow belong to an earlier attempt.
+  const relevant = login.offline ? [] : messages.filter((m) => m.id !== 1010003 && m.id !== 1010004)
   if (!login.notice && !login.passkeyError && !login.offline && !relevant.length) return null
   return (
     <div className="space-y-3">
       {login.notice && <Notice>{t(`login.${login.notice}`)}</Notice>}
       {login.passkeyError && <Notice tone="error">{t(`passkey.${login.passkeyError}`)}</Notice>}
-      {login.offline && <Notice tone="error">{t(codeKey(login.offline))}</Notice>}
+      {login.offline && <Notice tone="error">{failure(login.offline)}</Notice>}
       <Messages messages={relevant} />
     </div>
   )

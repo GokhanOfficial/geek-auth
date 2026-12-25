@@ -5,7 +5,7 @@ import loginBad from '../../test/fixtures/login_bad.json'
 import loginEvil from '../../test/fixtures/login_evil.json'
 import loginOk from '../../test/fixtures/login_ok.json'
 import loginRefresh from '../../test/fixtures/login_refresh.json'
-import { apiError, fakeServer, fresh, kratosError, KRATOS, login, needsAal2, openApp, secondStep } from '../../test/server'
+import { apiError, fakeServer, fresh, kratosError, KRATOS, login, needsAal2, openApp, secondStep, tooMany, unreadable } from '../../test/server'
 import { bouncedTooOften } from './useLogin'
 
 const START = 'GET /self-service/login/browser'
@@ -57,6 +57,31 @@ describe('password', () => {
     await waitFor(() => expect(server.to(SUBMIT)).toHaveLength(2))
     const token = bad.ui.nodes.find((n) => n.attributes.name === 'csrf_token')?.attributes.value
     expect(server.to(SUBMIT)[1]?.body?.csrf_token).toBe(token)
+  })
+
+  it('says how long to wait after too many attempts, without the result of an earlier one', async () => {
+    fakeServer({
+      [START]: { body: login() },
+      [SUBMIT]: [{ status: 400, body: fresh(loginBad) }, tooMany('6'), tooMany('200'), tooMany()],
+    })
+    const { user } = openApp('/login')
+    await submitPassword(user, 'ada', 'wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The details don’t match')
+    await user.type(passwordInput(), 'again{Enter}')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts. Try again in 6 seconds.'))
+    await user.type(passwordInput(), 'again{Enter}')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Try again in 4 minutes.'))
+    await user.type(passwordInput(), 'again{Enter}')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts. Wait a minute and try again.'))
+    await user.click(screen.getByRole('button', { name: /Türkçe/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Çok fazla deneme yapıldı. Bir dakika bekleyip yeniden deneyin.')
+  })
+
+  it('names both possible reasons when the answer cannot be read', async () => {
+    fakeServer({ [START]: { body: login() }, [SUBMIT]: unreadable })
+    const { user } = openApp('/login')
+    await submitPassword(user, 'ada', 'wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/connection may be down.*too many attempts/)
   })
 
   it('renews an expired flow and keeps the identifier but not the password', async () => {

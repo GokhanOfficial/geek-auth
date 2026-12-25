@@ -17,11 +17,22 @@ http:
     kratos-submit:
       rule: Host(`id.example.com`) && PathRegexp(`^/self-service/(login|recovery|verification)/?$|%2[Ff]`) && !Method(`OPTIONS`)
       entryPoints: [websecure]
-      middlewares: [kratos-submit-limit]
+      # In this order: the headers have to be added to the limiter's own answer.
+      middlewares: [kratos-submit-cors, kratos-submit-limit]
       service: kratos
       tls: {}
 
   middlewares:
+    # The portal calls Kratos from another origin, and the limiter's 429 never
+    # reaches Kratos, which normally sets these headers. Without them the browser
+    # hides the answer. List the same origins as serve.public.cors in Kratos.
+    kratos-submit-cors:
+      headers:
+        accessControlAllowOriginList: [https://auth.example.com]
+        accessControlAllowCredentials: true
+        accessControlExposeHeaders: [Retry-After]
+        addVaryHeader: true
+
     # 20 submissions at once, then 10 a minute for each client address. A sign-in
     # with a second factor takes two.
     kratos-submit-limit:

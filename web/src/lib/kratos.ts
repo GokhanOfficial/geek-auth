@@ -52,13 +52,19 @@ export interface KratosSession {
   devices?: Device[]
 }
 
+/** `wait`: seconds until the next attempt, if a rate limit says so. */
+export interface Failure {
+  id: string
+  wait?: number
+}
+
 export type Outcome<T = unknown> =
   | { type: 'flow'; flow: Flow }
   | { type: 'ok'; data: T }
   /** The flow is gone (410), unknown, or belongs to another CSRF cookie. */
   | { type: 'expired' }
   | { type: 'redirect'; url: string }
-  | { type: 'error'; id: string; status: number }
+  | ({ type: 'error'; status: number } & Failure)
 
 export type FlowKind = 'login' | 'settings' | 'recovery'
 export type Payload = Record<string, unknown>
@@ -89,6 +95,11 @@ async function request<T>(base: string, path: string, init: RequestInit = {}): P
     text = await response.text()
   } catch {
     return { type: 'error', id: 'network', status: 0 }
+  }
+  // Comes from the reverse proxy, not from Kratos, so the body is not JSON.
+  if (response.status === 429) {
+    const wait = Number(response.headers.get('Retry-After'))
+    return { type: 'error', id: 'rate_limited', status: 429, ...(wait > 0 && { wait }) }
   }
   let body: unknown
   try {

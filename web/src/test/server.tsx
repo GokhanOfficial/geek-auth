@@ -16,7 +16,8 @@ export interface Call {
   body: Record<string, unknown> | undefined
   init: RequestInit
 }
-type Reply = { status?: number; body?: unknown }
+/** `raw` is a body that is not JSON, such as a reverse proxy's own error page. */
+type Reply = { status?: number; body?: unknown; raw?: string; headers?: Record<string, string> }
 type Handler = Reply | ((call: Call) => Reply | Promise<Reply>)
 
 /**
@@ -48,8 +49,8 @@ export function fakeServer(routes: Record<string, Handler | Handler[]>) {
     if (!entry) throw new TypeError(`no route: ${key}`)
     const n = (counts[key] = (counts[key] ?? 0) + 1)
     const handler = Array.isArray(entry) ? (entry[n - 1] ?? entry.at(-1)) : entry
-    const { status = 200, body } = (await (typeof handler === 'function' ? handler(call) : handler)) as Reply
-    return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status })
+    const { status = 200, body, raw, headers = {} } = (await (typeof handler === 'function' ? handler(call) : handler)) as Reply
+    return new Response(status === 204 ? null : (raw ?? JSON.stringify(body ?? {})), { status, headers })
   })
   const to = (key: string) => calls.filter((c) => `${c.method} ${c.url.pathname}` === key)
   return { calls, to, table }
@@ -97,6 +98,18 @@ export const kratosError = (status: number, id: string, extra: object = {}): Rep
 })
 
 export const apiError = (status: number, code: string): Reply => ({ status, body: { error: { code } } })
+
+/** What Traefik's rate limiter answers. */
+export const tooMany = (wait?: string): Reply => ({
+  status: 429,
+  raw: 'Too Many Requests',
+  headers: wait === undefined ? {} : { 'Retry-After': wait },
+})
+
+/** The browser hides the reason: no network, or an answer without CORS headers. */
+export const unreadable = (): Reply => {
+  throw new TypeError('Failed to fetch')
+}
 
 export const needsAal2 = (returnTo = '') =>
   kratosError(422, 'browser_location_change_required', {

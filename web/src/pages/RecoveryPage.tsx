@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePageTitle } from '../components/Shell'
 import { Stage } from '../components/Stage'
 import { Button, Field, Loading, Messages, Notice } from '../components/ui'
-import { codeKey, useI18n } from '../i18n'
-import { hasErrors, kratos, messagesFor, node, type Flow, type Outcome } from '../lib/kratos'
+import { useI18n } from '../i18n'
+import { hasErrors, kratos, messagesFor, node, type Failure, type Flow, type Outcome } from '../lib/kratos'
 import { leaveToTrusted } from '../lib/nav'
 import { Link, useRoute } from '../lib/router'
 import { forgetMe, useConfig } from '../lib/session'
 import type { SceneState } from '../components/Aperture'
 
 export function RecoveryPage() {
-  const { t } = useI18n()
+  const { t, failure } = useI18n()
   const base = useConfig().kratos_public_url
   const { query } = useRoute()
   const [givenFlow] = useState(() => query.get('flow') ?? '')
@@ -21,7 +21,7 @@ export function RecoveryPage() {
   const [busy, setBusy] = useState(false)
   const [scene, setScene] = useState<SceneState>('idle')
   const [notice, setNotice] = useState<'expired' | 'resent' | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Failure | null>(null)
   const [signedIn, setSignedIn] = useState(false)
   const codeInput = useRef<HTMLInputElement>(null)
   usePageTitle(t('recovery.card'))
@@ -29,7 +29,7 @@ export function RecoveryPage() {
   const receive = useCallback((result: Outcome) => {
     if (result.type === 'flow') setFlow(result.flow)
     else if (result.type === 'error' && result.id === 'session_already_available') setSignedIn(true)
-    else setError(result.type === 'error' ? result.id : 'upstream_error')
+    else setError(result.type === 'error' ? result : { id: 'upstream_error' })
   }, [])
 
   const restart = useCallback(async () => {
@@ -75,7 +75,7 @@ export function RecoveryPage() {
       setScene('success')
       if (leaveToTrusted(result.url, base)) return true
       setScene('error')
-      setError('upstream_error')
+      setError({ id: 'upstream_error' })
       return false
     }
     if (result.type === 'expired') {
@@ -103,12 +103,13 @@ export function RecoveryPage() {
     }
   }
 
-  const messages = messagesFor(flow, 'email', 'code').filter((m) => m.type === 'error')
+  // Without an answer, the messages of the flow belong to an earlier attempt.
+  const messages = error ? [] : messagesFor(flow, 'email', 'code').filter((m) => m.type === 'error')
   const feedback = (
     <>
       {notice && <Notice>{t(`recovery.${notice}`)}</Notice>}
       <Messages messages={messages} />
-      {error && <Notice tone="error">{t(codeKey(error))}</Notice>}
+      {error && <Notice tone="error">{failure(error)}</Notice>}
     </>
   )
 
