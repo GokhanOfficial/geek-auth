@@ -21,6 +21,8 @@ type Challenge struct {
 	RequestURL string   `json:"request_url"`
 	Scopes     []string `json:"requested_scope"`
 	Audience   []string `json:"requested_access_token_audience"`
+	// RPInitiated: Hydra verified a signed id_token_hint. Logout requests only.
+	RPInitiated bool `json:"rp_initiated"`
 }
 
 func (c *Client) challenge(ctx context.Context, method, kind, action, challenge string, body, out any) error {

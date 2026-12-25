@@ -45,6 +45,44 @@ describe('consent', () => {
   })
 })
 
+describe('logout', () => {
+  const GET = 'GET /api/hydra/logout'
+  const POST = 'POST /api/hydra/logout'
+  const request = { body: { identity: { email: 'ada@example.com', name: 'Ada Example', username: 'ada' } } }
+
+  it('signs out only after the button is pressed', async () => {
+    const server = fakeServer({ [GET]: request, [POST]: { body: { redirect_to: 'https://hydra.example.com/next' } } })
+    const { user, assign } = openApp('/logout?logout_challenge=LC')
+    expect(await screen.findByRole('heading', { name: 'Sign out?' })).toBeInTheDocument()
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    expect(server.to(GET)[0]?.url.searchParams.get('logout_challenge')).toBe('LC')
+    expect(server.to(POST)).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://hydra.example.com/next'))
+    expect(server.to(POST)[0]?.body).toEqual({ logout_challenge: 'LC' })
+  })
+
+  it('leaves without signing out, also when no account is known', async () => {
+    const server = fakeServer({
+      [GET]: { body: { identity: null } },
+      'GET /self-service/login/browser': { body: login() },
+    })
+    const { user } = openApp('/logout?logout_challenge=LC')
+    await user.click(await screen.findByRole('link', { name: 'Stay signed in' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(server.to(POST)).toHaveLength(0)
+  })
+
+  it('explains a used request and keeps the page after a passing error', async () => {
+    fakeServer({ [GET]: request, [POST]: [apiError(503, 'upstream_unavailable'), apiError(410, 'challenge_expired')] })
+    const { user } = openApp('/logout?logout_challenge=LC')
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('isn’t answering')
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByText(/too old or was already used/)).toBeInTheDocument()
+  })
+})
+
 describe('recovery', () => {
   const START = 'GET /self-service/recovery/browser'
   const SUBMIT = 'POST /self-service/recovery'

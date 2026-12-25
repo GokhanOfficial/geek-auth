@@ -1,0 +1,39 @@
+# Traefik dynamic configuration (file provider): a per-client limit for the
+# Kratos routes that accept a password or a code. See "Rate limiting" in the
+# README before changing requestHeaderName.
+http:
+  routers:
+    kratos:
+      rule: Host(`id.example.com`)
+      entryPoints: [websecure]
+      service: kratos
+      tls: {}
+
+    # The longer rule wins over the router above. Kratos takes submissions by GET
+    # as well as POST, so only CORS preflights are left out. Starting a flow
+    # (/self-service/login/browser) and reading one (/flows) are other paths.
+    # Kratos decodes %2F, Traefik does not, so /self-service%2Flogin would slip
+    # past the plain path; no real Kratos address contains an encoded slash.
+    kratos-submit:
+      rule: Host(`id.example.com`) && PathRegexp(`^/self-service/(login|recovery|verification)/?$|%2[Ff]`) && !Method(`OPTIONS`)
+      entryPoints: [websecure]
+      middlewares: [kratos-submit-limit]
+      service: kratos
+      tls: {}
+
+  middlewares:
+    # 20 submissions at once, then 10 a minute for each client address. A sign-in
+    # with a second factor takes two.
+    kratos-submit-limit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 20
+        sourceCriterion:
+          requestHeaderName: X-Real-Ip
+
+  services:
+    kratos:
+      loadBalancer:
+        servers:
+          - url: http://ory-kratos:4433

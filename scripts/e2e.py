@@ -2,8 +2,8 @@
 """End-to-end check of the running local example stack (standard library only).
 
 Drives the portal, Kratos and Hydra like a browser would: admin API, OIDC login,
-consent, SSO, forced re-authentication, logout and revocation. Creates its own
-users and client and removes them again.
+consent, SSO, forced re-authentication, logout and its confirmation, revocation.
+Waits for the stack, creates its own users and client and removes them again.
 
     docker compose -f docker-compose.example.yml up --build -d
     python3 -I scripts/e2e.py
@@ -113,9 +113,21 @@ def claims(id_token):
     return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
 
 
+def wait_until_healthy(seconds=90):
+    """The containers start in any order; /healthz answers 200 once all three are ready."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            status, health, _ = Browser().call("GET", PORTAL + "/healthz")
+        except OSError as err:
+            status, health = 0, err
+        if status == 200 or time.monotonic() > deadline:
+            return status == 200, health
+        time.sleep(0.5)
+
+
 def main():
-    status, health, _ = Browser().call("GET", PORTAL + "/healthz")
-    check("portal, Kratos and Hydra are healthy", status == 200, health)
+    check("portal, Kratos and Hydra are healthy", *wait_until_healthy())
 
     admin_pw, user_pw = secrets.token_urlsafe(18), secrets.token_urlsafe(18)
     admin_name, user_name = f"e2e-admin-{RUN}", f"e2e-user-{RUN}"
@@ -148,7 +160,8 @@ def main():
         check("user found by search", [u["id"] for u in found["users"]] == [user_id], found)
 
         status, created = admin.api("POST", "/api/admin/clients", {
-            "client_name": f"E2E {RUN}", "redirect_uris": [CALLBACK], "grant_types": ["authorization_code", "refresh_token"],
+            "client_name": f"E2E {RUN}", "redirect_uris": [CALLBACK],
+            "post_logout_redirect_uris": [CALLBACK], "grant_types": ["authorization_code", "refresh_token"],
             "scope": "openid email profile offline_access", "token_endpoint_auth_method": "client_secret_basic"})
         check("OIDC client created with a secret", status == 201 and created["client_secret"], status)
         client_id, secret = created["client"]["client_id"], created["client_secret"]
@@ -210,9 +223,46 @@ def main():
         check("fresh login satisfies prompt=login", status == 200, res)
         user.follow(res["redirect_to"])
 
-        # --- relying-party logout ends the Kratos session as well
-        user.follow(f"{HYDRA}/oauth2/sessions/logout?id_token_hint={tokens['id_token']}")
-        check("OIDC logout ends the Kratos session", user.api("GET", "/api/me")[0] == 401)
+        # --- a logout that no app of this user vouches for must be confirmed
+        logout = f"{HYDRA}/oauth2/sessions/logout"
+        hint = "?" + up.urlencode({"id_token_hint": tokens["id_token"], "post_logout_redirect_uri": CALLBACK, "state": "bye"})
+        page = admin.follow(logout + hint)
+        check("ID token of another user: confirmation page",
+              up.urlparse(page).path == "/logout" and query(page, "logout_challenge"), page[:80])
+        check("the other account stays signed in", admin.api("GET", "/api/me")[0] == 200)
+        page = user.follow(logout)
+        challenge = query(page, "logout_challenge")
+        check("logout without an ID token: confirmation page", up.urlparse(page).path == "/logout" and challenge, page[:80])
+        _, shown, _ = user.call("GET", f"{PORTAL}/api/hydra/logout?" + up.urlencode({"logout_challenge": challenge}))
+        check("the page names the account", (shown.get("identity") or {}).get("username") == user_name, shown)
+        done = {"logout_challenge": challenge}
+        for label, origin in (("missing", None), ("foreign", "https://evil.example.com"), ("null", "null")):
+            status, _ = user.api("POST", "/api/hydra/logout", done, origin)
+            check(f"logout with {label} Origin is rejected", status == 403, status)
+        check("nobody was signed out so far", user.api("GET", "/api/me")[0] == 200)
+        page = user.follow(authorize_url(client_id))
+        check("single sign-on still works", page.startswith(CALLBACK) and query(page, "code"), page[:80])
+        status, res = user.api("POST", "/api/hydra/logout", done)
+        check("confirmed logout is accepted", status == 200, res)
+        page = user.follow(res["redirect_to"])
+        check("confirmed logout ends at the login page", up.urlparse(page).path == "/login", page[:80])
+        check("confirmed logout ends the Kratos session", user.api("GET", "/api/me")[0] == 401)
+        check("a used challenge is refused", user.api("POST", "/api/hydra/logout", done)[0] == 410)
+
+        # --- logout from an app the user is signed in to needs no extra step
+        page = user.follow(authorize_url(client_id))
+        check("after the logout the app asks for a login", up.urlparse(page).path == "/login", page[:80])
+        check("user signs in again", user.login(user_name, user_pw) == 200)
+        status, res = user.api("POST", "/api/hydra/login/complete", {"login_challenge": query(page, "login_challenge")})
+        code = query(user.follow(res["redirect_to"]), "code")
+        status, tokens = token(client_id, secret, grant_type="authorization_code", code=code, redirect_uri=CALLBACK)
+        check("code exchanged after the new login", status == 200, status)
+        bearer = {"Authorization": "Bearer " + tokens["access_token"]}
+        hint = "?" + up.urlencode({"id_token_hint": tokens["id_token"], "post_logout_redirect_uri": CALLBACK, "state": "bye"})
+        page = user.follow(logout + hint)
+        check("app logout returns to the app without a question",
+              page.startswith(CALLBACK) and query(page, "state") == "bye", page[:80])
+        check("app logout ends the Kratos session", user.api("GET", "/api/me")[0] == 401)
 
         # --- freezing a user cuts tokens and sign-in
         check("access token works before the freeze", Browser().call("GET", HYDRA + "/userinfo", **bearer)[0] == 200)

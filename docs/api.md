@@ -100,7 +100,21 @@ Requires a Kratos session of the same subject. `skip` or trusted client → acce
 `{"consent_challenge":"…","action":"accept"|"reject","remember":false}` → 200 `{"redirect_to":"…"}`
 
 ### `GET /hydra/logout?logout_challenge=`
-Accepts the logout and revokes the caller's Kratos session when it belongs to the same subject; 302 to `redirect_to`.
+Ends the sign-in only when the request is known to be genuine, and asks otherwise.
+
+* Hydra reports `rp_initiated` with a `client` (it verified a signed `id_token_hint`), and the live Kratos session belongs to the same subject or there is none → accept, revoke that Kratos session, 302 to `redirect_to`
+* anything else (no hint, a hint for another subject, a session that still needs AAL2) → 302 `/logout?logout_challenge=…`; nothing is changed
+* Kratos cannot answer, invalid or used challenge → 302 `/error?code=…`; nothing is changed
+
+### `GET /api/hydra/logout?logout_challenge=`
+No session needed: Hydra may remember a login after the Kratos session ended.
+```json
+{ "identity": { "email": "…", "name": "…", "username": "…" } }
+```
+`identity` is the signed-in account, or `null` without a usable session. 410 `challenge_expired`.
+
+### `POST /api/hydra/logout`
+`{"logout_challenge":"…"}` → accepts the logout, revokes the caller's current Kratos session (whatever its subject, because the page named that account) and answers 200 `{"redirect_to":"…"}`. There is no call for "stay signed in": an unanswered challenge has no effect.
 
 ### Claims (ID token and UserInfo)
 | Claim | Source | Condition |

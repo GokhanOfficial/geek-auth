@@ -8,6 +8,13 @@ updates:
     schedule: { interval: weekly }
     groups:
       dev-dependencies: { dependency-type: development }
+    ignore:
+      # eslint-plugin-jsx-a11y 6.10.2 accepts eslint 9 at most. Remove both
+      # entries once a release lists eslint 10 in its peerDependencies.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }

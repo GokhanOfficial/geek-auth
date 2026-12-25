@@ -24,6 +24,7 @@ The browser talks to Kratos public directly (CORS, cookies) for login, settings 
 * **Fail closed.** An upstream error is never "no restriction". Keep the check order: session, role, origin, input.
 * **Never log** cookies, passwords, secrets, tokens, challenges, recovery links, e-mail addresses or query strings.
 * **Hydra `skip` is not a login.** Always require a live Kratos session with the same subject.
+* **A logout request is not consent to log out.** Skip the confirmation page only for `rp_initiated` with a client and the subject of the live Kratos session (or no session at all).
 * **`return_to` and upstream redirects:** the frontend never follows a URL taken from the query string. Kratos validates `return_to`.
 * `metadata_public` may hold keys the portal does not know. Patch single keys; never replace the object.
 * CSP allows no inline scripts or styles and no third-party origin. Do not weaken it.
@@ -40,4 +41,4 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 docker build -t geek-auth:local . && scripts/smoke-image.sh geek-auth:local
 ```
 
-`scripts/e2e.py` drives real Kratos and Hydra containers through a complete OIDC login; run it after changing the bridge or upgrading Ory.
+`scripts/e2e.py` drives real Kratos and Hydra containers through a complete OIDC login and logout. CI runs it against `docker-compose.example.yml`; run it yourself after changing the bridge or upgrading Ory.
