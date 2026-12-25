@@ -376,7 +376,10 @@ export const tr: Dictionary = {
   'code.unsupported_media_type': 'İstek anlaşılamadı. Sayfayı yenileyip tekrar deneyin.',
   'code.upstream_error': 'Giriş hizmeti hata verdi. Birazdan yeniden deneyin.',
   'code.upstream_unavailable': 'Giriş hizmeti yanıt vermiyor. Birazdan yeniden deneyin.',
-  'code.network': 'Bağlantı yok. Ağınızı kontrol edip yeniden deneyin.',
+  'code.rate_limited': 'Çok fazla deneme yapıldı. Bir dakika bekleyip yeniden deneyin.',
+  'code.network': 'Geçerli bir yanıt alınamadı. Bağlantınız kesilmiş veya kısa sürede çok fazla deneme yapılmış olabilir. Ağınızı kontrol edin, bir dakika bekleyip yeniden deneyin.',
+
+  'limit.wait': 'Çok fazla deneme yapıldı. {time} sonra yeniden deneyin.',
 
   'field.invalid': 'Bu değer kabul edilmiyor.',
   'field.required': 'Bu alanı doldurun.',

@@ -375,7 +375,10 @@ export const en = {
   'code.unsupported_media_type': 'The request wasn’t understood. Reload the page and try again.',
   'code.upstream_error': 'The sign-in service returned an error. Try again in a moment.',
   'code.upstream_unavailable': 'The sign-in service isn’t answering. Try again in a moment.',
-  'code.network': 'No connection. Check your network and try again.',
+  'code.rate_limited': 'Too many attempts. Wait a minute and try again.',
+  'code.network': 'No usable answer arrived. Your connection may be down, or there were too many attempts in a short time. Check your network, wait a minute and try again.',
+
+  'limit.wait': 'Too many attempts. Try again in {time}.',
 
   'field.invalid': 'This value isn’t accepted.',
   'field.required': 'Fill in this field.',

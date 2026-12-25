@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { apiError, fakeServer, input, kratosError, KRATOS, login, openApp, withNodes } from '../test/server'
+import { apiError, fakeServer, input, kratosError, KRATOS, login, openApp, tooMany, withNodes } from '../test/server'
 
 describe('consent', () => {
   const GET = 'GET /api/hydra/consent'
@@ -73,6 +73,13 @@ describe('logout', () => {
     expect(server.to(POST)).toHaveLength(0)
   })
 
+  it('recognises a rate limit in front of the portal API', async () => {
+    fakeServer({ [GET]: request, [POST]: tooMany('6') })
+    const { user } = openApp('/logout?logout_challenge=LC')
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Wait a minute and try again.')
+  })
+
   it('explains a used request and keeps the page after a passing error', async () => {
     fakeServer({ [GET]: request, [POST]: [apiError(503, 'upstream_unavailable'), apiError(410, 'challenge_expired')] })
     const { user } = openApp('/logout?logout_challenge=LC')
@@ -116,6 +123,15 @@ describe('recovery', () => {
       { method: 'code', code: '111111', csrf_token: 'r2' },
       { method: 'code', code: '123456', csrf_token: 'r2' },
     ])
+  })
+
+  it('says how long to wait after too many codes, without the result of an earlier one', async () => {
+    fakeServer({ 'GET /self-service/recovery/flows': { body: askCode() }, [SUBMIT]: [{ body: wrong() }, tooMany('1')] })
+    const { user } = openApp('/recovery?flow=given')
+    await user.type(await screen.findByLabelText('Six-digit recovery code'), '111111{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('wrong or was already used')
+    await user.type(screen.getByLabelText('Six-digit recovery code'), '222222{Enter}')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts. Try again in 1 second.'))
   })
 
   it('accepts an administrator’s flow and starts over when it expired', async () => {

@@ -128,6 +128,8 @@ async function call<T>(path: string, { method = 'GET', body, signal }: Options =
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new ApiError(0, 'network')
   }
+  // Comes from a reverse proxy, so the body is not JSON.
+  if (response.status === 429) throw new ApiError(429, 'rate_limited')
   const text = await response.text()
   let data: unknown
   try {

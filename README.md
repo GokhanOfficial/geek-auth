@@ -2,15 +2,34 @@
 
 # Geek-Auth
 
-A self-hosted portal for [Ory Kratos](https://github.com/ory/kratos) and [Ory Hydra](https://github.com/ory/hydra): sign-in, account and security settings, the OIDC login/consent/logout bridge, and an admin panel, in one small container.
+A self-hosted sign-in, account and administration portal for people who run [Ory Kratos](https://github.com/ory/kratos) and [Ory Hydra](https://github.com/ory/hydra), in one small container.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sign-in-dark.webp">
+  <img src="docs/images/sign-in-light.webp" alt="Sign-in page with the choice between a passkey and a password, next to a drawing of a camera aperture">
+</picture>
 
 * **Sign-in:** passkeys first, password by e-mail or username, TOTP and recovery codes as a second step.
 * **Account:** profile, passkeys, TOTP, recovery codes, password, active sessions.
-* **OIDC bridge:** one Kratos session signs the user in to every Hydra client without another screen. Consent is skipped for trusted clients and shown for the rest.
+* **OIDC bridge:** login, consent and logout for Hydra. One Kratos session signs the user in to every Hydra client without another screen. Consent is skipped for trusted clients and shown for the rest.
 * **Admin:** users (create, roles, apps, freeze, revoke, recover, delete) and Hydra OIDC clients.
 * Turkish and English, light and dark themes, no external requests for fonts or scripts.
 
 A single static Go binary with an embedded React app. It has no database: Kratos and Hydra hold all state.
+
+## Screenshots
+
+| Account security: passkeys, authenticator app, recovery codes | Consent: what an app that is not trusted will receive |
+| --- | --- |
+| <img src="docs/images/account-security.webp" width="420" alt="Security tab of an account with one passkey, an authenticator app and recovery codes, all switched on"> | <img src="docs/images/consent.webp" width="420" alt="Consent page on which the app Field Notes asks for the account ID, email address, name, offline access and role, with Deny and Allow buttons"> |
+
+| Recovery with a code sent by e-mail | Confirmation when no connected app vouches for a sign-out |
+| --- | --- |
+| <img src="docs/images/recovery.webp" width="420" alt="Recovery page asking for the six-digit code that was sent by email"> | <img src="docs/images/sign-out-confirmation.webp" width="420" alt="Page asking whether to sign out, naming the signed-in account, with the buttons Stay signed in and Sign out"> |
+
+<img src="docs/images/administration-phone.webp" width="280" alt="Administration on a phone: search, role and status filters, and a list of people with their role, apps, status and creation date">
+
+Administration on a phone. All people and apps in these pictures are invented.
 
 ## Try it locally
 
@@ -94,7 +113,9 @@ The limit is only as good as the header it is keyed on:
 * **Traefik faces the internet:** keep `X-Real-Ip`. Traefik drops the value a client sends and sets the connection's address, as long as `forwardedHeaders.insecure` is off and `forwardedHeaders.trustedIPs` lists only your own proxies.
 * **Behind a CDN or another proxy:** `X-Real-Ip` may then be the proxy's address, shared by all users. Use the header in which that proxy sends the client address, for example `CF-Connecting-IP`, and make sure that the origin accepts connections from that proxy only. Traefik does not protect other headers, so a client that reaches it directly could invent a new address for every request.
 
-If the header is missing, all such requests share one allowance. People behind one office or mobile address share one too, so raise `burst` if many of them sign in at the same time. The limit slows down one address, not a distributed attack; passkeys and a second factor help there. Traefik's 429 carries no CORS headers, so the portal reports it as a connection problem.
+If the header is missing, all such requests share one allowance. People behind one office or mobile address share one too, so raise `burst` if many of them sign in at the same time. The limit slows down one address, not a distributed attack; passkeys and a second factor help there.
+
+The limiter answers 429 itself, before Kratos could add its CORS headers, and a browser hides such an answer from the portal. The example therefore puts a headers middleware *before* the limiter; replace `https://auth.example.com` there with your portal's origin and any other origin in `serve.public.cors` of Kratos. The portal then says that there were too many attempts and, from `Retry-After`, how long to wait. Without those headers it cannot tell a refused attempt from a lost connection, and its message names both.
 
 ### Signing out from connected apps
 

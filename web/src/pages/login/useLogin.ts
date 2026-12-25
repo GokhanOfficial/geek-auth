@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type ChallengeClient } from '../../lib/api'
-import { hasErrors, isExpired, kratos, node, nodeValue, type Flow, type Outcome, type Payload } from '../../lib/kratos'
+import { hasErrors, isExpired, kratos, node, nodeValue, type Failure, type Flow, type Outcome, type Payload } from '../../lib/kratos'
 import { browser, leaveTo, leaveToTrusted } from '../../lib/nav'
 import { navigate } from '../../lib/router'
 import { forgetMe, useConfig } from '../../lib/session'
@@ -70,7 +70,7 @@ export function useLogin(params: LoginParams) {
   const [fatal, setFatal] = useState<Fatal | null>(null)
   const [notice, setNotice] = useState<LoginNotice | null>(null)
   const [passkeyError, setPasskeyError] = useState<PasskeyFailure | null>(null)
-  const [offline, setOffline] = useState<string | null>(null)
+  const [offline, setOffline] = useState<Failure | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [scene, setScene] = useState<SceneState>('idle')
   const [done, setDone] = useState(false)
@@ -278,7 +278,7 @@ export function useLogin(params: LoginParams) {
           if (result.id === 'session_already_available') {
             await steps.current.start(attempt.current)
           } else {
-            setOffline(result.id)
+            setOffline(result)
             flashError()
           }
           return false
@@ -374,7 +374,7 @@ export function useLogin(params: LoginParams) {
       const session = await kratos.logout(base)
       const gone = session.type === 'ok' ? await kratos.finishLogout(base, session.data.logout_token) : session
       if (gone.type !== 'ok' && !(gone.type === 'error' && gone.status === 401)) {
-        setOffline(gone.type === 'error' ? gone.id : 'upstream_error')
+        setOffline(gone.type === 'error' ? gone : { id: 'upstream_error' })
         flashError()
         return
       }
