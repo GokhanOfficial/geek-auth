@@ -210,25 +210,91 @@ func TestConsentDecision(t *testing.T) {
 	expect(t, f.request("GET", "/api"+consentPath, "", 403).Body.String(), "subject_mismatch")
 }
 
+const (
+	logoutPath    = "/hydra/logout?logout_challenge=fake-challenge"
+	logoutBody    = `{"logout_challenge":"fake-challenge"}`
+	acceptLogout  = "PUT /admin/oauth2/auth/requests/logout/accept"
+	revokeSession = "DELETE /admin/sessions/" + sid
+)
+
+func logoutRequest(sub string, hint bool) string {
+	client := "null"
+	if hint {
+		client = `{"client_id":"web"}`
+	}
+	return fmt.Sprintf(`{"subject":%q,"rp_initiated":%t,"client":%s}`, sub, hint, client)
+}
+
+// Any upstream call that is not queued fails the test, so the cases without
+// accept also prove that neither Hydra nor Kratos was told to end anything.
 func TestLogout(t *testing.T) {
+	const ask = "/logout?logout_challenge=fake-challenge"
 	for _, tc := range []struct {
-		sub    string
-		status int
-	}{{actor, 200}, {target, 200}, {actor, 403}, {actor, 503}} {
-		t.Run(fmt.Sprint(tc.status, tc.sub), func(t *testing.T) {
+		name, request  string
+		status         int
+		accept, revoke bool
+		location       string
+	}{
+		{"app the user is signed in to", logoutRequest(actor, true), 200, true, true, "https://id.example.com/continue"},
+		{"app, Kratos session already gone", logoutRequest(actor, true), 401, true, false, "https://id.example.com/continue"},
+		{"no hint", logoutRequest(actor, false), 200, false, false, ask},
+		{"no hint and no session", logoutRequest(actor, false), 401, false, false, ask},
+		{"hint of another subject", logoutRequest(target, true), 200, false, false, ask},
+		{"unknown subject behind AAL2", logoutRequest(actor, true), 403, false, false, ask},
+		{"hint without a client", `{"subject":"` + actor + `","rp_initiated":true}`, 200, false, false, ask},
+		{"Kratos down", logoutRequest(actor, true), 503, false, false, "/error?code=upstream_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			f := setup(t)
-			f.queue(logout, 200, `{"subject":"`+tc.sub+`"}`)
+			f.queue(logout, 200, tc.request)
 			if tc.status == 200 {
 				f.admin()
 			} else {
 				f.queue(who, tc.status, pending)
 			}
-			if tc.status == 200 && tc.sub == actor {
-				f.queue("DELETE /admin/sessions/"+sid, 503, "")
+			if tc.accept {
+				f.queue(acceptLogout, 200, redirect)
 			}
-			f.queue("PUT /admin/oauth2/auth/requests/logout/accept", 200, redirect)
-			expect(t, f.request("GET", "/hydra/logout?logout_challenge=fake-challenge", "", 302).Header().Get("Location"), "https://id.example.com/continue")
+			if tc.revoke {
+				f.queue(revokeSession, 503, "")
+			}
+			if got := f.request("GET", logoutPath, "", 302).Header().Get("Location"); got != tc.location {
+				t.Fatal(got)
+			}
 		})
+	}
+}
+
+func TestLogoutConfirmation(t *testing.T) {
+	f := setup(t)
+	f.queue(logout, 200, logoutRequest(actor, false))
+	f.admin()
+	equalJSON(t, f.request("GET", "/api"+logoutPath, "", 200).Body.String(), `{"identity":{"email":"ada@example.com","username":"","name":"Ada Example"}}`)
+	f.queue(logout, 200, logoutRequest(actor, false))
+	f.queue(who, 401, "")
+	equalJSON(t, f.request("GET", "/api"+logoutPath, "", 200).Body.String(), `{"identity":null}`)
+
+	// Not one upstream call may follow from a cross-site or malformed request.
+	for _, foreign := range []string{"null", "https://evil.example.com", ""} {
+		f.request("POST", "/api/hydra/logout", logoutBody, 403, func(r *http.Request) {
+			r.Header.Set("Origin", foreign)
+			if foreign == "" {
+				r.Header.Del("Origin")
+			}
+		})
+	}
+	f.request("POST", "/api/hydra/logout", logoutBody, 415, func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") })
+	f.queue(logout, 200, logoutRequest(actor, false))
+	f.queue(who, 503, "")
+	f.request("POST", "/api/hydra/logout", logoutBody, 503)
+
+	// The page names the current account, so confirming ends that session.
+	for _, sub := range []string{actor, target} {
+		f.queue(logout, 200, logoutRequest(sub, false))
+		f.admin()
+		f.queue(acceptLogout, 200, redirect)
+		f.queue(revokeSession, 204, "")
+		equalJSON(t, f.request("POST", "/api/hydra/logout", logoutBody, 200).Body.String(), redirect)
 	}
 }
 

@@ -325,6 +325,14 @@ export const en = {
   'consent.mismatch_title': 'This request belongs to another account',
   'consent.mismatch': 'You’re signed in with a different account than the one that started this. Go back to the app and start again.',
 
+  'logout.title': 'Sign out?',
+  'logout.lead': 'A link or an app sent you here to sign out of {brand}. If you didn’t ask for that, stay signed in.',
+  'logout.account': 'Your account',
+  'logout.effect': 'You’ll be signed out here and in connected apps that support it.',
+  'logout.confirm': 'Sign out',
+  'logout.cancel': 'Stay signed in',
+  'logout.expired': 'This sign-out request is too old or was already used. If you’re still signed in, sign out from your account page.',
+
   'recovery.title': 'Lost your key?',
   'recovery.lead': 'We’ll send a code to your email. Then you can set a new password or passkey.',
   'recovery.card': 'Recover your account',

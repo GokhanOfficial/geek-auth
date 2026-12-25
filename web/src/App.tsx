@@ -8,6 +8,7 @@ import { ConfigContext, loginPath, refreshMe, useMe } from './lib/session'
 import type { AdminTab } from './pages/admin/AdminPage'
 import { ConsentPage } from './pages/ConsentPage'
 import { LoginPage } from './pages/login/LoginPage'
+import { LogoutPage } from './pages/LogoutPage'
 import { ErrorPage, NoAccessPage, NotFoundPage } from './pages/MessagePages'
 import { RecoveryPage } from './pages/RecoveryPage'
 import { SettingsPage, type SettingsTab } from './pages/settings/SettingsPage'
@@ -85,6 +86,8 @@ function Routes() {
       return <RecoveryPage />
     case '/consent':
       return <ConsentPage />
+    case '/logout':
+      return <LogoutPage />
     case '/error':
       return <ErrorPage />
     default:

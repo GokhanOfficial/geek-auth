@@ -326,6 +326,14 @@ export const tr: Dictionary = {
   'consent.mismatch_title': 'Bu istek başka bir hesaba ait',
   'consent.mismatch': 'İsteği başlatandan farklı bir hesapla giriş yaptınız. Uygulamaya dönün ve yeniden başlayın.',
 
+  'logout.title': 'Çıkış yapılsın mı?',
+  'logout.lead': 'Bir bağlantı veya uygulama sizi {brand} oturumunuzu kapatmak için buraya gönderdi. Bunu siz istemediyseniz oturumunuz açık kalsın.',
+  'logout.account': 'Hesabınız',
+  'logout.effect': 'Buradan ve bunu destekleyen bağlı uygulamalardan çıkış yapılır.',
+  'logout.confirm': 'Çıkış yap',
+  'logout.cancel': 'Vazgeç',
+  'logout.expired': 'Bu çıkış isteği çok eski ya da daha önce kullanılmış. Oturumunuz hâlâ açıksa hesap sayfanızdan çıkış yapın.',
+
   'recovery.title': 'Anahtarınızı mı kaybettiniz?',
   'recovery.lead': 'E-postanıza bir kod göndeririz. Ardından yeni bir parola veya geçiş anahtarı belirlersiniz.',
   'recovery.card': 'Hesabınızı kurtarın',

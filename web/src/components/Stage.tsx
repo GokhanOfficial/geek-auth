@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Scene, type SceneState } from './Aperture'
 import { Brand, Preferences } from './Shell'
 
-/** The two-column scene shared by sign-in, recovery and consent. */
+/** The two-column scene shared by sign-in, recovery, consent and sign-out. */
 export function Stage({
   title,
   lead,

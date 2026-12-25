@@ -26,6 +26,10 @@ export interface ConsentRequest {
   identity: { email: string; name: string; username: string }
 }
 
+export interface LogoutRequest {
+  identity: ConsentRequest['identity'] | null
+}
+
 export type UserState = 'active' | 'inactive'
 
 export interface User {
@@ -163,6 +167,10 @@ export const api = {
       method: 'POST',
       body: { consent_challenge, action, remember },
     }),
+  logout: (logout_challenge: string) =>
+    call<LogoutRequest>(`/api/hydra/logout${query({ logout_challenge })}`),
+  confirmLogout: (logout_challenge: string) =>
+    call<{ redirect_to: string }>('/api/hydra/logout', { method: 'POST', body: { logout_challenge } }),
 
   users: (
     params: { q?: string; state?: string; role?: string; page_token?: string },

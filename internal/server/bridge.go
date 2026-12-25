@@ -23,6 +23,8 @@ func (s *server) bridgeRoutes(r chi.Router) {
 	r.Post("/api/hydra/login/complete", s.bridge("login"))
 	r.Get("/api/hydra/consent", s.bridge("consent"))
 	r.Post("/api/hydra/consent", s.bridge("consent"))
+	r.Get("/api/hydra/logout", s.bridge("logout"))
+	r.Post("/api/hydra/logout", s.bridge("logout"))
 }
 
 func (s *server) bridge(kind string) http.HandlerFunc {
@@ -118,13 +120,26 @@ func (s *server) handleChallenge(w http.ResponseWriter, r *http.Request, kind st
 			})
 		}
 	case "logout":
-		location, err = s.ory.Decide(ctx, kind, "accept", token, nil)
-		if err == nil && ch.Subject != "" {
-			if session, e := s.session(r); e == nil && session.Identity.ID == ch.Subject {
-				if s.ory.RevokeSession(ctx, session.ID) != nil {
-					s.log.Warn("Kratos logout failed")
-				}
+		session, sessionErr := s.session(r)
+		if sessionErr != nil && sessionErr != ory.Status(401) && sessionErr != ory.ErrAAL2 {
+			return nil, sessionErr
+		}
+		// Any site can send the browser to Hydra's logout address. Only a signed ID
+		// token of this very user proves that an app of theirs asked for it.
+		genuine := ch.RPInitiated && ch.Client.ID != "" &&
+			(sessionErr == ory.Status(401) || sessionErr == nil && session.Identity.ID == ch.Subject)
+		if browser && !genuine {
+			return object{"redirect_to": "/logout?logout_challenge=" + url.QueryEscape(token)}, nil
+		}
+		if r.Method == "GET" && !browser {
+			if sessionErr != nil {
+				return object{"identity": nil}, nil
 			}
+			return object{"identity": session.Identity.Profile()}, nil
+		}
+		location, err = s.ory.Decide(ctx, kind, "accept", token, nil)
+		if err == nil && sessionErr == nil && s.ory.RevokeSession(ctx, session.ID) != nil {
+			s.log.Warn("Kratos logout failed")
 		}
 	}
 	return object{"redirect_to": location}, err

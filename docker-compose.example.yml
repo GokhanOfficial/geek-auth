@@ -18,7 +18,7 @@ x-hardening: &hardening
 
 services:
   kratos-migrate:
-    image: oryd/kratos:v1.3.1
+    image: oryd/kratos:v1.3.1@sha256:fe2428f103a6240c064b6ea77d3088610865c55fcebccb30355857eccdc25b4b
     command: migrate sql -e --yes -c /etc/config/kratos/kratos.yml
     environment: &kratos-env
       DSN: sqlite:///var/lib/sqlite/kratos.sqlite?_fk=true&mode=rwc
@@ -33,7 +33,7 @@ services:
 
   kratos:
     <<: *hardening
-    image: oryd/kratos:v1.3.1
+    image: oryd/kratos:v1.3.1@sha256:fe2428f103a6240c064b6ea77d3088610865c55fcebccb30355857eccdc25b4b
     # --dev permits plain-http cookies on localhost. Never use it in production.
     command: serve -c /etc/config/kratos/kratos.yml --dev --watch-courier
     environment: *kratos-env
@@ -47,7 +47,7 @@ services:
     networks: [ory]
 
   hydra-migrate:
-    image: oryd/hydra:v2.3.0
+    image: oryd/hydra:v2.3.0@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b
     # The Hydra image ships no SQLite directory, so a fresh named volume is
     # owned by root. This one-shot job hands it to the image's nonroot user.
     user: "0:0"
@@ -66,7 +66,7 @@ services:
 
   hydra:
     <<: *hardening
-    image: oryd/hydra:v2.3.0
+    image: oryd/hydra:v2.3.0@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b
     # --dev permits a plain-http issuer on localhost. Never use it in production.
     command: serve all --dev -c /etc/config/hydra/hydra.yml
     environment: *hydra-env
@@ -81,7 +81,7 @@ services:
 
   mailpit:
     <<: *hardening
-    image: axllent/mailpit:v1.21
+    image: axllent/mailpit:v1.21@sha256:81370195cd4a0eab9604d17c2617a7525b0486f9365555253b6c5376c6350f1a
     ports: ["127.0.0.1:8025:8025"]
     tmpfs: [/tmp]
     networks: [ory]

@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -63,3 +63,36 @@ jobs:
       - run: docker build -t geek-auth:ci .
       - name: Hardened smoke test
         run: scripts/smoke-image.sh geek-auth:ci
+
+  # Real Kratos and Hydra from docker-compose.example.yml. scripts/e2e.py waits
+  # until /healthz reports the portal and both services as ready.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: docker-compose.example.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate throwaway secrets
+        run: |
+          for name in KRATOS_SECRETS_COOKIE KRATOS_SECRETS_CIPHER HYDRA_SECRETS_SYSTEM; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+      - run: docker compose up --build --detach
+      - run: python3 -I scripts/e2e.py
+      - name: Collect container logs
+        if: failure()
+        run: |
+          mkdir "$RUNNER_TEMP/e2e-logs"
+          docker compose ps --all > "$RUNNER_TEMP/e2e-logs/ps.txt"
+          for service in $(docker compose config --services); do
+            docker compose logs --no-color --timestamps "$service" > "$RUNNER_TEMP/e2e-logs/$service.log" 2>&1
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e-logs
+          retention-days: 7
