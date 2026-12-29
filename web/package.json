@@ -15,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/commit-mono": "5.3.1",
+    "@fontsource/commit-mono": "6.0.0",
     "@fontsource/instrument-serif": "5.3.1",
     "@fontsource/plus-jakarta-sans": "5.3.1",
     "react": "19.3.1",
