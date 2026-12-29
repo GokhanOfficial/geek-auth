@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fontsource/commit-mono": "5.3.1",
-    "@fontsource/instrument-serif": "5.3.1",
+    "@fontsource/instrument-serif": "6.0.0",
     "@fontsource/plus-jakarta-sans": "5.3.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
